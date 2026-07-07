@@ -15,24 +15,24 @@ from outlook_cli.client.folders import _safe_get, get_item_by_id
 from outlook_cli.constants import OL_CLASS_CONTACT, OL_CONTACT_ITEM
 
 
-def _contact_summary(c: Any) -> dict[str, Any]:
+def _contact_summary(contact: Any) -> dict[str, Any]:
     return {
-        "entry_id": _safe_get(c, "EntryID"),
-        "full_name": _safe_get(c, "FullName", ""),
-        "email": _safe_get(c, "Email1Address"),
-        "company": _safe_get(c, "CompanyName"),
-        "job_title": _safe_get(c, "JobTitle"),
-        "mobile": _safe_get(c, "MobileTelephoneNumber"),
+        "entry_id": _safe_get(contact, "EntryID"),
+        "full_name": _safe_get(contact, "FullName", ""),
+        "email": _safe_get(contact, "Email1Address"),
+        "company": _safe_get(contact, "CompanyName"),
+        "job_title": _safe_get(contact, "JobTitle"),
+        "mobile": _safe_get(contact, "MobileTelephoneNumber"),
     }
 
 
-def _contact_full(c: Any) -> dict[str, Any]:
+def _contact_full(contact: Any) -> dict[str, Any]:
     return {
-        **_contact_summary(c),
-        "business_phone": _safe_get(c, "BusinessTelephoneNumber"),
-        "home_phone": _safe_get(c, "HomeTelephoneNumber"),
-        "address": _safe_get(c, "BusinessAddress"),
-        "notes": _safe_get(c, "Body", ""),
+        **_contact_summary(contact),
+        "business_phone": _safe_get(contact, "BusinessTelephoneNumber"),
+        "home_phone": _safe_get(contact, "HomeTelephoneNumber"),
+        "address": _safe_get(contact, "BusinessAddress"),
+        "notes": _safe_get(contact, "Body", ""),
     }
 
 
@@ -76,13 +76,13 @@ def list_contacts(outlook: Any, namespace: Any, *, limit: int = 50, offset: int 
             items.Sort("[FullName]")
         except Exception:
             pass
-        for c in items:
-            if _safe_get(c, "Class") != OL_CLASS_CONTACT:
+        for contact in items:
+            if _safe_get(contact, "Class") != OL_CLASS_CONTACT:
                 continue
             if skipped < offset:
                 skipped += 1
                 continue
-            row = _contact_summary(c)
+            row = _contact_summary(contact)
             row["folder"] = path
             results.append(row)
             if len(results) >= limit:
@@ -154,15 +154,15 @@ def search_contacts(
     for folder, path in _contact_folders(namespace):
         if len(results) >= limit:
             break
-        for c in folder.Items:
-            if _safe_get(c, "Class") != OL_CLASS_CONTACT:
+        for contact in folder.Items:
+            if _safe_get(contact, "Class") != OL_CLASS_CONTACT:
                 continue
             haystack = " ".join(
-                str(_safe_get(c, attr, "") or "")
+                str(_safe_get(contact, attr, "") or "")
                 for attr in ("FullName", "Email1Address", "CompanyName", "JobTitle")
             ).lower()
             if _matches_all(haystack, words):
-                row = _contact_summary(c)
+                row = _contact_summary(contact)
                 row["folder"] = path
                 row["source"] = "contacts"
                 results.append(row)

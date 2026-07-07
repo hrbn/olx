@@ -32,39 +32,39 @@ _RECURRENCE_TYPE_MAP = {
 }
 
 
-def _event_summary(ev: Any) -> dict[str, Any]:
-    recur_state = _safe_get(ev, "RecurrenceState", 0)
+def _event_summary(event: Any) -> dict[str, Any]:
+    recur_state = _safe_get(event, "RecurrenceState", 0)
     return {
-        "entry_id": _safe_get(ev, "EntryID"),
-        "subject": _safe_get(ev, "Subject", ""),
-        "start": to_iso(_safe_get(ev, "Start")),
-        "end": to_iso(_safe_get(ev, "End")),
-        "location": _safe_get(ev, "Location", ""),
-        "organizer": _safe_get(ev, "Organizer", ""),
+        "entry_id": _safe_get(event, "EntryID"),
+        "subject": _safe_get(event, "Subject", ""),
+        "start": to_iso(_safe_get(event, "Start")),
+        "end": to_iso(_safe_get(event, "End")),
+        "location": _safe_get(event, "Location", ""),
+        "organizer": _safe_get(event, "Organizer", ""),
         "is_recurring": bool(recur_state),
-        "all_day": bool(_safe_get(ev, "AllDayEvent", False)),
-        "preview": truncate(_safe_get(ev, "Body", ""), 200),
+        "all_day": bool(_safe_get(event, "AllDayEvent", False)),
+        "preview": truncate(_safe_get(event, "Body", ""), 200),
     }
 
 
-def _event_full(ev: Any) -> dict[str, Any]:
+def _event_full(event: Any) -> dict[str, Any]:
     attendees = []
-    if _safe_get(ev, "Recipients"):
-        for r in ev.Recipients:
+    if _safe_get(event, "Recipients"):
+        for recipient in event.Recipients:
             attendees.append(
                 {
-                    "name": _safe_get(r, "Name"),
-                    "address": _safe_get(r, "Address"),
-                    "type": _safe_get(r, "Type"),
-                    "response": _safe_get(r, "MeetingResponseStatus"),
+                    "name": _safe_get(recipient, "Name"),
+                    "address": _safe_get(recipient, "Address"),
+                    "type": _safe_get(recipient, "Type"),
+                    "response": _safe_get(recipient, "MeetingResponseStatus"),
                 }
             )
     return {
-        **_event_summary(ev),
-        "body": _safe_get(ev, "Body", ""),
+        **_event_summary(event),
+        "body": _safe_get(event, "Body", ""),
         "attendees": attendees,
-        "reminder_minutes": _safe_get(ev, "ReminderMinutesBeforeStart"),
-        "categories": _safe_get(ev, "Categories", ""),
+        "reminder_minutes": _safe_get(event, "ReminderMinutesBeforeStart"),
+        "categories": _safe_get(event, "Categories", ""),
     }
 
 
@@ -107,8 +107,8 @@ def list_events(
     filtered = items.Restrict(restrict)
 
     results: list[dict[str, Any]] = []
-    for ev in filtered:
-        results.append(_event_summary(ev))
+    for event in filtered:
+        results.append(_event_summary(event))
         if len(results) >= limit:
             break
 
@@ -180,25 +180,25 @@ def update_event(
     location: str | None = None,
     body: str | None = None,
 ) -> dict[str, Any]:
-    ev = get_item_by_id(namespace, entry_id)
+    event = get_item_by_id(namespace, entry_id)
     if subject is not None:
-        ev.Subject = subject
+        event.Subject = subject
     if start is not None:
-        ev.Start = from_iso(start)
+        event.Start = from_iso(start)
     if end is not None:
-        ev.End = from_iso(end)
+        event.End = from_iso(end)
     if location is not None:
-        ev.Location = location
+        event.Location = location
     if body is not None:
-        ev.Body = body
-    ev.Save()
+        event.Body = body
+    event.Save()
     return {"status": "updated", "entry_id": entry_id}
 
 
 def delete_event(outlook: Any, namespace: Any, *, entry_id: str) -> dict[str, Any]:
-    ev = get_item_by_id(namespace, entry_id)
-    subject = _safe_get(ev, "Subject", "")
-    ev.Delete()
+    event = get_item_by_id(namespace, entry_id)
+    subject = _safe_get(event, "Subject", "")
+    event.Delete()
     return {"status": "deleted", "subject": subject, "entry_id": entry_id}
 
 
@@ -210,7 +210,7 @@ def respond_event(
     response: str,
     send_response: bool = True,
 ) -> dict[str, Any]:
-    ev = get_item_by_id(namespace, entry_id)
+    event = get_item_by_id(namespace, entry_id)
     code = {
         "accept": OL_MEETING_ACCEPTED,
         "tentative": OL_MEETING_TENTATIVE,
@@ -218,7 +218,7 @@ def respond_event(
     }.get(response.lower())
     if code is None:
         raise OutlookError("response must be one of: 'accept', 'tentative', 'decline'.")
-    resp = ev.Respond(code, True)
+    resp = event.Respond(code, True)
     if send_response and resp is not None:
         resp.Send()
     return {"status": "responded", "response": response}

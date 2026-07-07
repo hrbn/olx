@@ -527,25 +527,25 @@ def save_attachments(
         # separators, drive-letter prefixes, dot-only names, or reserved
         # Windows device names. These are signals of a path-traversal
         # attempt by the sender, not legitimate attachments.
-        raw = att.FileName or ""
-        if not raw or raw in (".", ".."):
-            raise OutlookError(f"Attachment has invalid filename: {raw!r}")
-        if "\\" in raw or "/" in raw:
+        raw_filename = att.FileName or ""
+        if not raw_filename or raw_filename in (".", ".."):
+            raise OutlookError(f"Attachment has invalid filename: {raw_filename!r}")
+        if "\\" in raw_filename or "/" in raw_filename:
             raise OutlookError(
                 f"Attachment filename contains path separators "
-                f"(rejected for safety): {raw!r}"
+                f"(rejected for safety): {raw_filename!r}"
             )
-        if ":" in raw:
+        if ":" in raw_filename:
             raise OutlookError(
                 f"Attachment filename contains colon "
-                f"(rejected for safety): {raw!r}"
+                f"(rejected for safety): {raw_filename!r}"
             )
         # Defense in depth: basename should be a no-op after the checks
         # above, but use it anyway in case ntpath sees something we missed.
-        safe_name = ntpath.basename(raw)
-        if safe_name != raw:
+        safe_name = ntpath.basename(raw_filename)
+        if safe_name != raw_filename:
             raise OutlookError(
-                f"Attachment filename did not normalize cleanly: {raw!r}"
+                f"Attachment filename did not normalize cleanly: {raw_filename!r}"
             )
         stem = safe_name.lstrip(".").split(".", 1)[0].upper()
         if stem in WINDOWS_RESERVED_DEVICE_NAMES:

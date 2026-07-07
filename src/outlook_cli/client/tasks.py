@@ -15,16 +15,16 @@ from outlook_cli.constants import (
 from outlook_cli.utils.formatting import from_iso, to_iso
 
 
-def _task_summary(t: Any) -> dict[str, Any]:
+def _task_summary(task: Any) -> dict[str, Any]:
     return {
-        "entry_id": _safe_get(t, "EntryID"),
-        "subject": _safe_get(t, "Subject", ""),
-        "due_date": to_iso(_safe_get(t, "DueDate")),
-        "start_date": to_iso(_safe_get(t, "StartDate")),
-        "complete": bool(_safe_get(t, "Complete", False)),
-        "percent_complete": _safe_get(t, "PercentComplete", 0),
-        "importance": _safe_get(t, "Importance"),
-        "status": _safe_get(t, "Status"),
+        "entry_id": _safe_get(task, "EntryID"),
+        "subject": _safe_get(task, "Subject", ""),
+        "due_date": to_iso(_safe_get(task, "DueDate")),
+        "start_date": to_iso(_safe_get(task, "StartDate")),
+        "complete": bool(_safe_get(task, "Complete", False)),
+        "percent_complete": _safe_get(task, "PercentComplete", 0),
+        "importance": _safe_get(task, "Importance"),
+        "status": _safe_get(task, "Status"),
     }
 
 
@@ -39,12 +39,12 @@ def list_tasks(
     items = folder.Items
     items.Sort("[DueDate]")
     results: list[dict[str, Any]] = []
-    for t in items:
-        if _safe_get(t, "Class") != OL_CLASS_TASK:
+    for task in items:
+        if _safe_get(task, "Class") != OL_CLASS_TASK:
             continue
-        if not include_completed and _safe_get(t, "Complete", False):
+        if not include_completed and _safe_get(task, "Complete", False):
             continue
-        results.append(_task_summary(t))
+        results.append(_task_summary(task))
         if len(results) >= limit:
             break
     return {"count": len(results), "items": results}

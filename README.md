@@ -144,10 +144,9 @@ on every item; pass them back to `get` / edit / `delete` commands.
 **Output format** — JSON by default; add `--markdown` for a rendered
 view.
 
-**Filesystem paths** for `--attach` and `mail attachments save` must be
-absolute and under the user profile (default sandbox). Set
-`OUTLOOK_MCP_ALLOW_ANY_PATH=1` to disable the sandbox if you legitimately
-need to read or write outside `%USERPROFILE%`.
+**Filesystem paths** for `--attach` and `mail attachments save` may be
+absolute or relative (relative paths resolve against the current
+working directory).
 
 ---
 
