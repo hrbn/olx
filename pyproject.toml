@@ -1,0 +1,30 @@
+[build-system]
+requires = ["uv_build>=0.10.7,<0.11.0"]
+build-backend = "uv_build"
+
+[project]
+name = "outlook-classic-cli"
+version = "0.1.0"
+description = "CLI for automating Outlook on Windows via COM Interop."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "hrbn", email = "277654+hrbn@users.noreply.github.com" }
+]
+dependencies = [
+  "pydantic>=2.6",
+  "pywin32>=306; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+outlook = "outlook_cli.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv.build-backend]
+module-name = "outlook_cli"

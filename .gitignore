@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+.venv/
+.mypy_cache/
+.pytest_cache/
+*.bak
+build/
+dist/
+.ui-preview/
+
+.agents/
+.claude/
