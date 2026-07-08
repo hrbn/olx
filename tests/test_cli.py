@@ -27,7 +27,7 @@ from outlook_cli import cli  # noqa: E402
 
 CLIENT_MODULES = [
     "mail", "folders", "calendar", "contacts", "tasks",
-    "categories", "rules", "ooo", "account",
+    "categories", "rules", "account",
 ]
 
 

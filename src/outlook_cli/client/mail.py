@@ -390,6 +390,7 @@ def reply_mail(
     reply_all: bool = False,
     html: bool = False,
     attachments: list[str] | None = None,
+    save_only: bool = False,
 ) -> dict[str, Any]:
     original = get_item_by_id(namespace, entry_id)
     reply = original.ReplyAll() if reply_all else original.Reply()
@@ -400,6 +401,17 @@ def reply_mail(
         reply.Body = body + "\n\n" + (reply.Body or "")
     for raw_path in attachments or []:
         reply.Attachments.Add(validate_attachment_path(raw_path))
+
+    if save_only:
+        reply.Save()
+        return {
+            "status": "saved_to_drafts",
+            "entry_id": reply.EntryID,
+            "reply_all": reply_all,
+            "in_reply_to": entry_id,
+            "subject": reply.Subject,
+        }
+
     # Cache properties BEFORE Send(): once the reply is sent, the underlying
     # COM object has effectively moved from Drafts to Sent Items and reading
     # any of its properties raises a "item has been moved or deleted" COM
@@ -424,6 +436,7 @@ def forward_mail(
     body: str = "",
     cc: list[str] | None = None,
     html: bool = False,
+    save_only: bool = False,
 ) -> dict[str, Any]:
     original = get_item_by_id(namespace, entry_id)
     fwd = original.Forward()
@@ -436,6 +449,17 @@ def forward_mail(
             fwd.HTMLBody = body + (fwd.HTMLBody or "")
         else:
             fwd.Body = body + "\n\n" + (fwd.Body or "")
+
+    if save_only:
+        fwd.Save()
+        return {
+            "status": "saved_to_drafts",
+            "entry_id": fwd.EntryID,
+            "forwarded": entry_id,
+            "to": to,
+            "subject": fwd.Subject,
+        }
+
     # Cache properties BEFORE Send(): once the forward is sent, the underlying
     # COM object has effectively moved from Drafts to Sent Items and reading
     # any of its properties raises a "item has been moved or deleted" COM

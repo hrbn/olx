@@ -78,8 +78,7 @@ outlook <group> <command>
 | tasks | list, create, complete |
 | categories | list, set |
 | rules | list, toggle |
-| ooo | get |
-| account | whoami |
+| account | whoami, ooo |
 
 Full usage for each command can be accessed with `--help` or [here](./docs/commands.md)
 
@@ -147,6 +146,12 @@ Check the active mailbox:
 
 ```bash
 outlook account whoami
+```
+
+Check out-of-office status:
+
+```bash
+outlook account ooo
 ```
 
 ## Development

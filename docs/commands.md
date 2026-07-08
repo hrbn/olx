@@ -8,7 +8,7 @@ Command-line control of classic Microsoft Outlook (Windows, via COM).
 outlook [-h] [--markdown | --json] <group> ...
 ```
 
-**Groups:** `mail` · `folders` · `calendar` · `contacts` · `tasks` · `categories` · `rules` · `ooo` · `account`
+**Groups:** `mail` · `folders` · `calendar` · `contacts` · `tasks` · `categories` · `rules` · `account`
 
 | Flag | Description | Default |
 |---|---|---|
@@ -24,7 +24,6 @@ outlook [-h] [--markdown | --json] <group> ...
 - [tasks](#tasks)
 - [categories](#categories)
 - [rules](#rules)
-- [ooo](#ooo)
 - [account](#account)
 
 ---
@@ -150,7 +149,7 @@ outlook mail send [-h] --to TO [TO ...] [--subject SUBJECT] [--body BODY] [--cc 
 Reply, or reply-all, to an existing mail.
 
 ```bash
-outlook mail reply [-h] --body BODY [--reply-all] [--html] [--attach [ATTACH ...]] entry_id
+outlook mail reply [-h] --body BODY [--reply-all] [--html] [--attach [ATTACH ...]] [--save-only] entry_id
 ```
 
 **Positional**
@@ -167,13 +166,14 @@ outlook mail reply [-h] --body BODY [--reply-all] [--html] [--attach [ATTACH ...
 | `--reply-all` | Reply to all recipients | `False` |
 | `--html` | Treat body as HTML | `False` |
 | `--attach` | Absolute path(s) to file(s) | - |
+| `--save-only` | Save to Drafts instead of sending | `False` |
 
 ### forward
 
 Forward an existing mail with an optional note.
 
 ```bash
-outlook mail forward [-h] --to TO [TO ...] [--body BODY] [--cc [CC ...]] [--html] entry_id
+outlook mail forward [-h] --to TO [TO ...] [--body BODY] [--cc [CC ...]] [--html] [--save-only] entry_id
 ```
 
 **Positional**
@@ -190,6 +190,7 @@ outlook mail forward [-h] --to TO [TO ...] [--body BODY] [--cc [CC ...]] [--html
 | `--body` | Optional note above the forwarded mail | `''` |
 | `--cc` | CC recipient(s) | - |
 | `--html` | Treat body as HTML | `False` |
+| `--save-only` | Save to Drafts instead of sending | `False` |
 
 ### move
 
@@ -610,28 +611,6 @@ outlook rules toggle [-h] [--disable] rule_name
 
 ---
 
-## ooo
-
-Out-of-Office status.
-
-```bash
-outlook ooo [-h] <command> ...
-```
-
-Commands: `get`
-
-### get
-
-Read the Out-of-Office (auto-reply) state.
-
-```bash
-outlook ooo get [-h]
-```
-
-No arguments.
-
----
-
 ## account
 
 Account and mailbox info.
@@ -640,7 +619,7 @@ Account and mailbox info.
 outlook account [-h] <command> ...
 ```
 
-Commands: `whoami`
+Commands: `whoami` · `ooo`
 
 ### whoami
 
@@ -648,6 +627,16 @@ Show the bound mailbox, accounts, and local time.
 
 ```bash
 outlook account whoami [-h]
+```
+
+No arguments.
+
+### ooo
+
+Read the Out-of-Office (auto-reply) state.
+
+```bash
+outlook account ooo [-h]
 ```
 
 No arguments.
