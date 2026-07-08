@@ -190,6 +190,20 @@ reads and writes real mailbox data:
 pytest --run-live
 ```
 
+**Docs.** The full command reference is generated from the argparse
+definitions with [Sphinx](https://www.sphinx-doc.org/) and
+[sphinx-argparse](https://sphinx-argparse.readthedocs.io/):
+
+```bat
+pip install -e .[docs]
+cd docs
+make html       :: or: make.bat html
+make markdown   :: or: make.bat markdown
+```
+
+HTML goes to `docs/build/html/index.html`; Markdown (e.g. for a wiki or
+LLM-friendly consumption) goes to `docs/build/markdown/`.
+
 Requires Windows with classic Outlook signed in. Isolation:
 
 - Mail and contacts get a dedicated `CLI-Test-<id>` subfolder (under Inbox
