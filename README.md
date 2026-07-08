@@ -171,6 +171,46 @@ exits. The `client/` layer is plain COM logic with no CLI or transport
 knowledge, so it stays easy to test and reuse.
 
 
+## Development
+
+```bat
+pip install -e .[dev]
+pytest
+```
+
+`pytest` alone runs the fast unit suite (parsing, formatting, path
+validation, DASL escaping, schemas, and the CLI wired up against faked
+Outlook calls) — no live Outlook needed, safe on any platform.
+
+A second suite under `tests/live/` exercises the `client/` modules against
+a real, running classic Outlook instead of fakes. It's opt-in, since it
+reads and writes real mailbox data:
+
+```bat
+pytest --run-live
+```
+
+Requires Windows with classic Outlook signed in. Isolation:
+
+- Mail and contacts get a dedicated `CLI-Test-<id>` subfolder (under Inbox
+  / the default Contacts folder), created at session start and deleted at
+  session end — nothing here touches your real Inbox, Sent, or Contacts.
+- Calendar and Tasks have no folder-scoping in the Outlook object model
+  (`list_events` / `list_tasks` always read the default folder), so those
+  tests tag every item they create and delete it immediately after; a
+  session-scoped sweep also cleans up anything a crashed test left behind.
+- One test creates and deletes a single disabled mail rule whose only
+  condition is "subject contains a random UUID" (so it's inert even while
+  briefly enabled), to cover `toggle_rule`.
+- `reply_mail` / `forward_mail` are not covered live: both call `.Send()`
+  unconditionally, and Outlook's `Reply()` / `Forward()` require the item
+  to have actually gone through mail transport — calling them on a
+  never-sent local draft raises a COM error. Exercising the real path
+  would mean sending real mail to yourself and polling for delivery, which
+  is slow and flaky, so it's left to manual verification.
+
+---
+
 ## Notes & caveats
 
 - The first call after a cold start takes a few seconds while Outlook's
