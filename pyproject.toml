@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+docs = ["sphinx>=7.0", "sphinx-argparse>=0.4", "furo>=2024.1.29", "sphinx-markdown-builder>=0.6"]
 
 [project.scripts]
 outlook = "outlook_cli.cli:main"
