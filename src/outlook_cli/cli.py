@@ -104,6 +104,30 @@ def _mail_send(args, outlook, ns):
     )
 
 
+def _mail_drafts_edit(args, outlook, ns):
+    from outlook_cli.client import mail
+
+    return mail.edit_draft(
+        outlook,
+        ns,
+        entry_id=args.entry_id,
+        to=args.to,
+        subject=args.subject,
+        body=args.body,
+        cc=args.cc,
+        bcc=args.bcc,
+        html=args.html,
+        attachments=args.attach,
+        importance=args.importance,
+    )
+
+
+def _mail_drafts_send(args, outlook, ns):
+    from outlook_cli.client import mail
+
+    return mail.send_draft(outlook, ns, entry_id=args.entry_id)
+
+
 def _mail_reply(args, outlook, ns):
     from outlook_cli.client import mail
 
@@ -559,6 +583,34 @@ def build_parser() -> argparse.ArgumentParser:
     cmd.add_argument(
         "--index", type=int, help="1-indexed attachment. Omit to save all."
     )
+
+    drafts = mail_cmds.add_parser("drafts", help="Edit or send saved drafts.")
+    draft_cmds = drafts.add_subparsers(
+        dest="subcommand", metavar="<subcommand>", required=True
+    )
+
+    cmd = _add(
+        draft_cmds,
+        "edit",
+        _mail_drafts_edit,
+        "Update fields on a saved draft (only the flags you pass change).",
+    )
+    cmd.add_argument("entry_id", help="EntryID of the draft.")
+    cmd.add_argument("--to", nargs="+", help="Replace recipient address(es).")
+    cmd.add_argument("--subject", help="Replace the subject line.")
+    cmd.add_argument("--body", help="Replace the message body.")
+    cmd.add_argument("--cc", nargs="*", help="Replace CC recipient(s).")
+    cmd.add_argument("--bcc", nargs="*", help="Replace BCC recipient(s).")
+    cmd.add_argument("--html", action="store_true", help="Treat --body as HTML.")
+    cmd.add_argument(
+        "--attach", nargs="*", help="Absolute path(s) to add as attachment(s)."
+    )
+    cmd.add_argument(
+        "--importance", choices=["low", "normal", "high"], help="Set importance."
+    )
+
+    cmd = _add(draft_cmds, "send", _mail_drafts_send, "Send a saved draft as-is.")
+    cmd.add_argument("entry_id", help="EntryID of the draft to send.")
 
     # ---- folders ----
     folders = groups.add_parser("folders", help="List and create mail folders.")

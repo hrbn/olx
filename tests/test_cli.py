@@ -101,6 +101,26 @@ def test_mail_send_multiple_recipients(recorded):
     assert recorded[("mail", "send_mail")]["to"] == ["a@b.com", "c@d.com"]
 
 
+def test_mail_drafts_edit_passes_changed_fields(recorded):
+    rc, _ = run([
+        "mail", "drafts", "edit", "EID",
+        "--to", "a@b.com", "c@d.com", "--subject", "New", "--body", "hi",
+    ])
+    assert rc == 0
+    kw = recorded[("mail", "edit_draft")]
+    assert kw["entry_id"] == "EID"
+    assert kw["to"] == ["a@b.com", "c@d.com"]
+    assert kw["subject"] == "New" and kw["body"] == "hi"
+    # Omitted fields stay None so the client leaves them untouched.
+    assert kw["cc"] is None and kw["bcc"] is None and kw["importance"] is None
+
+
+def test_mail_drafts_send(recorded):
+    rc, _ = run(["mail", "drafts", "send", "EID"])
+    assert rc == 0
+    assert recorded[("mail", "send_draft")]["entry_id"] == "EID"
+
+
 def test_mark_flag_translation(recorded):
     run(["mail", "mark", "EID", "--read", "--flag"])
     kw = recorded[("mail", "mark_mail")]

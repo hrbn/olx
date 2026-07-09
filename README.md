@@ -71,7 +71,7 @@ outlook <group> <command>
 
 | group | commands |
 |------|----------|
-| mail | list, search, get, headers, send, reply, forward, move, delete, mark, attachments list, attachments save |
+| mail | list, search, get, headers, send, reply, forward, move, delete, mark, drafts edit, drafts send, attachments list, attachments save |
 | folders | list, create |
 | calendar | list, get, create, update, delete, respond |
 | contacts | list, search, get, resolve |
@@ -118,6 +118,13 @@ Save a draft instead of sending:
 
 ```bash
 outlook mail send --to person@example.com --subject "Draft" --body "Not sent yet" --save-only
+```
+
+Revise a saved draft, then send it:
+
+```bash
+outlook mail drafts edit ENTRY_ID --subject "Revised subject" --body "Updated text"
+outlook mail drafts send ENTRY_ID
 ```
 
 List upcoming calendar events:

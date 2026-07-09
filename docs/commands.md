@@ -36,7 +36,7 @@ Read, search, and send mail.
 outlook mail [-h] <command> ...
 ```
 
-Commands: `list` · `search` · `get` · `headers` · `send` · `reply` · `forward` · `move` · `delete` · `mark` · `attachments`
+Commands: `list` · `search` · `get` · `headers` · `send` · `reply` · `forward` · `move` · `delete` · `mark` · `drafts` · `attachments`
 
 ### list
 
@@ -239,6 +239,53 @@ outlook mail mark [-h] [--read] [--unread] [--flag] [--unflag] entry_id
 | `--unread` | Mark as unread | `False` |
 | `--flag` | Flag for follow-up | `False` |
 | `--unflag` | Clear the follow-up flag | `False` |
+
+### drafts
+
+Edit or send saved drafts.
+
+```bash
+outlook mail drafts [-h] <subcommand> ...
+```
+
+Subcommands: `edit` · `send`
+
+**`drafts edit`** — update fields on a saved draft (only the flags you pass change)
+
+```bash
+outlook mail drafts edit [-h] [--to TO [TO ...]] [--subject SUBJECT] [--body BODY]
+                          [--cc [CC ...]] [--bcc [BCC ...]] [--html] [--attach [ATTACH ...]]
+                          [--importance {low,normal,high}] entry_id
+```
+
+**Positional**
+
+| Argument | Description |
+|---|---|
+| `entry_id` | EntryID of the draft |
+
+**Options**
+
+| Flag | Description | Default |
+|---|---|---|
+| `--to` | Replace recipient address(es) | - |
+| `--subject` | Replace the subject line | - |
+| `--body` | Replace the message body | - |
+| `--cc` | Replace CC recipient(s) | - |
+| `--bcc` | Replace BCC recipient(s) | - |
+| `--html` | Treat `--body` as HTML | `False` |
+| `--attach` | Absolute path(s) to add as attachment(s) | - |
+| `--importance` | `low`, `normal`, `high` | - |
+
+**`drafts send`** — send a saved draft as-is
+
+```bash
+outlook mail drafts send [-h] entry_id
+```
+
+| Argument | Description |
+|---|---|
+| `entry_id` | EntryID of the draft to send |
 
 ### attachments
 
