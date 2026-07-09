@@ -12,831 +12,825 @@ Output is JSON by default (script-friendly); pass ``--markdown`` for a
 human-readable rendering. Each command talks to the local Outlook
 desktop app over COM via :class:`OutlookConnection`; client modules are
 imported lazily so ``--help`` works on any platform.
+
+Options that accept several values are repeatable, one flag per value::
+
+    outlook mail send --to a@b.com --to c@d.com --subject Hi
+
+A repeatable option can never carry an empty list, so ``mail drafts edit``
+cannot clear a recipient list — only replace it.
 """
 
 from __future__ import annotations
 
-import argparse
-import sys
-from typing import Any, Callable
+from enum import Enum
+from typing import Annotated, Any, Callable, Optional
 
+import typer
+
+from outlook_cli.schemas import ResponseFormat
 from outlook_cli.utils.formatting import format_response
 
-# A handler takes the parsed args plus the live COM handles and returns
-# the raw payload (dict/list) to be formatted for output.
-Handler = Callable[[argparse.Namespace, Any, Any], Any]
+# Set by the root callback before any command body runs.
+_output_format = ResponseFormat.JSON
 
 
-# --------------------------------------------------------------------------
-# Handlers — one per command. Client modules are imported inside each so
-# importing this module never pulls in pywin32 (keeps --help cross-platform).
-# --------------------------------------------------------------------------
+class Importance(str, Enum):
+    LOW = "low"
+    NORMAL = "normal"
+    HIGH = "high"
 
 
-def _mail_list(args, outlook, ns):
-    from outlook_cli.client import mail
+class SearchScope(str, Enum):
+    SUBJECT_BODY = "subject_body"
+    SUBJECT = "subject"
+    SENDER = "from"
+    DASL = "dasl"
 
-    return mail.list_mails(
-        outlook,
-        ns,
-        folder=args.folder,
-        limit=args.limit,
-        offset=args.offset,
-        unread_only=args.unread_only,
-        since=args.since,
-        until=args.until,
-        from_address=args.from_address,
-    )
 
+class RecurrenceType(str, Enum):
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
+    YEARLY = "yearly"
 
-def _mail_search(args, outlook, ns):
-    from outlook_cli.client import mail
 
-    return mail.search_mails(
-        outlook,
-        ns,
-        query=args.query,
-        folder=args.folder,
-        limit=args.limit,
-        scope=args.scope,
-    )
+class MeetingResponse(str, Enum):
+    ACCEPT = "accept"
+    TENTATIVE = "tentative"
+    DECLINE = "decline"
 
 
-def _mail_get(args, outlook, ns):
-    from outlook_cli.client import mail
+# An operation takes the live COM handles and returns the raw payload
+# (dict/list) to be formatted for output.
+Operation = Callable[[Any, Any], Any]
 
-    return mail.get_mail(
-        outlook,
-        ns,
-        entry_id=args.entry_id,
-        include_body=not args.no_body,
-        include_html=args.html,
-        max_body_chars=args.max_body_chars,
-    )
 
-
-def _mail_headers(args, outlook, ns):
-    from outlook_cli.client import mail
-
-    return mail.get_mail_headers(
-        outlook,
-        ns,
-        entry_id=args.entry_id,
-        header_keys=args.header or None,
-    )
-
-
-def _mail_send(args, outlook, ns):
-    from outlook_cli.client import mail
-
-    return mail.send_mail(
-        outlook,
-        ns,
-        to=args.to,
-        subject=args.subject,
-        body=args.body,
-        cc=args.cc,
-        bcc=args.bcc,
-        html=args.html,
-        attachments=args.attach,
-        importance=args.importance,
-        save_only=args.save_only,
-    )
-
-
-def _mail_drafts_edit(args, outlook, ns):
-    from outlook_cli.client import mail
-
-    return mail.edit_draft(
-        outlook,
-        ns,
-        entry_id=args.entry_id,
-        to=args.to,
-        subject=args.subject,
-        body=args.body,
-        cc=args.cc,
-        bcc=args.bcc,
-        html=args.html,
-        attachments=args.attach,
-        importance=args.importance,
-    )
-
-
-def _mail_drafts_send(args, outlook, ns):
-    from outlook_cli.client import mail
-
-    return mail.send_draft(outlook, ns, entry_id=args.entry_id)
-
-
-def _mail_reply(args, outlook, ns):
-    from outlook_cli.client import mail
-
-    return mail.reply_mail(
-        outlook,
-        ns,
-        entry_id=args.entry_id,
-        body=args.body,
-        reply_all=args.reply_all,
-        html=args.html,
-        attachments=args.attach,
-        save_only=args.save_only,
-    )
-
-
-def _mail_forward(args, outlook, ns):
-    from outlook_cli.client import mail
-
-    return mail.forward_mail(
-        outlook,
-        ns,
-        entry_id=args.entry_id,
-        to=args.to,
-        body=args.body,
-        cc=args.cc,
-        html=args.html,
-        save_only=args.save_only,
-    )
-
-
-def _mail_move(args, outlook, ns):
-    from outlook_cli.client import mail
-
-    return mail.move_mail(
-        outlook, ns, entry_id=args.entry_id, target_folder=args.target_folder
-    )
-
-
-def _mail_delete(args, outlook, ns):
-    from outlook_cli.client import mail
-
-    return mail.delete_mail(outlook, ns, entry_id=args.entry_id)
-
-
-def _mail_mark(args, outlook, ns):
-    from outlook_cli.client import mail
-
-    read = True if args.read else (False if args.unread else None)
-    flagged = True if args.flag else (False if args.unflag else None)
-    return mail.mark_mail(
-        outlook, ns, entry_id=args.entry_id, read=read, flagged=flagged
-    )
-
-
-def _mail_attachments_list(args, outlook, ns):
-    from outlook_cli.client import mail
-
-    return mail.list_attachments(outlook, ns, entry_id=args.entry_id)
-
-
-def _mail_attachments_save(args, outlook, ns):
-    from outlook_cli.client import mail
-
-    return mail.save_attachments(
-        outlook,
-        ns,
-        entry_id=args.entry_id,
-        output_dir=args.output_dir,
-        attachment_index=args.index,
-    )
-
-
-def _folders_list(args, outlook, ns):
-    from outlook_cli.client import folders
-
-    items = folders.list_folders(outlook, ns, root=args.root, max_depth=args.max_depth)
-    return {"count": len(items), "items": items}
-
-
-def _folders_create(args, outlook, ns):
-    from outlook_cli.client import folders
-
-    return folders.create_folder(outlook, ns, parent=args.parent, name=args.name)
-
-
-def _calendar_list(args, outlook, ns):
-    from outlook_cli.client import calendar
-
-    return calendar.list_events(
-        outlook,
-        ns,
-        start=args.start,
-        end=args.end,
-        limit=args.limit,
-        include_recurrences=not args.no_recurrences,
-    )
-
-
-def _calendar_get(args, outlook, ns):
-    from outlook_cli.client import calendar
-
-    return calendar.get_event(outlook, ns, entry_id=args.entry_id)
-
-
-def _calendar_create(args, outlook, ns):
-    from outlook_cli.client import calendar
-    from outlook_cli.schemas import Recurrence
-
-    recurrence = None
-    if args.recur_type:
-        recurrence = Recurrence(
-            type=args.recur_type,
-            interval=args.recur_interval,
-            occurrences=args.recur_occurrences,
-            end_date=args.recur_end_date,
-        )
-    return calendar.create_event(
-        outlook,
-        ns,
-        subject=args.subject,
-        start=args.start,
-        end=args.end,
-        location=args.location,
-        body=args.body,
-        attendees=args.attendees,
-        is_online_meeting=args.online,
-        reminder_minutes=args.reminder_minutes,
-        recurrence=recurrence,
-    )
-
-
-def _calendar_update(args, outlook, ns):
-    from outlook_cli.client import calendar
-
-    return calendar.update_event(
-        outlook,
-        ns,
-        entry_id=args.entry_id,
-        subject=args.subject,
-        start=args.start,
-        end=args.end,
-        location=args.location,
-        body=args.body,
-    )
-
-
-def _calendar_delete(args, outlook, ns):
-    from outlook_cli.client import calendar
-
-    return calendar.delete_event(outlook, ns, entry_id=args.entry_id)
-
-
-def _calendar_respond(args, outlook, ns):
-    from outlook_cli.client import calendar
-
-    return calendar.respond_event(
-        outlook,
-        ns,
-        entry_id=args.entry_id,
-        response=args.response,
-        send_response=not args.no_send,
-    )
-
-
-def _contacts_list(args, outlook, ns):
-    from outlook_cli.client import contacts
-
-    return contacts.list_contacts(outlook, ns, limit=args.limit, offset=args.offset)
-
-
-def _contacts_search(args, outlook, ns):
-    from outlook_cli.client import contacts
-
-    return contacts.search_contacts(
-        outlook,
-        ns,
-        query=args.query,
-        limit=args.limit,
-        include_directory=not args.no_directory,
-    )
-
-
-def _contacts_get(args, outlook, ns):
-    from outlook_cli.client import contacts
-
-    return contacts.get_contact(outlook, ns, entry_id=args.entry_id)
-
-
-def _contacts_resolve(args, outlook, ns):
-    from outlook_cli.client import contacts
-
-    return contacts.resolve_name(outlook, ns, name=args.name)
-
-
-def _tasks_list(args, outlook, ns):
-    from outlook_cli.client import tasks
-
-    return tasks.list_tasks(
-        outlook, ns, limit=args.limit, include_completed=args.include_completed
-    )
-
-
-def _tasks_create(args, outlook, ns):
-    from outlook_cli.client import tasks
-
-    return tasks.create_task(
-        outlook,
-        ns,
-        subject=args.subject,
-        due_date=args.due_date,
-        body=args.body,
-        importance=args.importance,
-        reminder=args.reminder,
-    )
-
-
-def _tasks_complete(args, outlook, ns):
-    from outlook_cli.client import tasks
-
-    return tasks.complete_task(outlook, ns, entry_id=args.entry_id)
-
-
-def _categories_list(args, outlook, ns):
-    from outlook_cli.client import categories
-
-    return categories.list_categories(outlook, ns)
-
-
-def _categories_set(args, outlook, ns):
-    from outlook_cli.client import categories
-
-    return categories.set_category(
-        outlook, ns, entry_id=args.entry_id, categories=args.categories
-    )
-
-
-def _rules_list(args, outlook, ns):
-    from outlook_cli.client import rules
-
-    return rules.list_rules(outlook, ns)
-
-
-def _rules_toggle(args, outlook, ns):
-    from outlook_cli.client import rules
-
-    enabled = not args.disable  # --disable off => enable
-    return rules.toggle_rule(outlook, ns, rule_name=args.rule_name, enabled=enabled)
-
-
-def _account_whoami(args, outlook, ns):
-    from outlook_cli.client import account
-
-    return account.whoami(outlook, ns)
-
-
-def _account_ooo(args, outlook, ns):
-    from outlook_cli.client import account
-
-    return account.get_out_of_office(outlook, ns)
-
-
-# --------------------------------------------------------------------------
-# Parser construction
-# --------------------------------------------------------------------------
-
-
-def _add(sub, name, handler: Handler, help_text: str):
-    parser = sub.add_parser(name, help=help_text, description=help_text)
-    parser.set_defaults(_handler=handler)
-    return parser
-
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="outlook",
-        description="Command-line control of classic Microsoft Outlook (Windows, via COM).",
-    )
-    fmt = parser.add_mutually_exclusive_group()
-    fmt.add_argument(
-        "--markdown",
-        dest="markdown",
-        action="store_true",
-        help="Render output as human-readable markdown (default is JSON).",
-    )
-    fmt.add_argument(
-        "--json",
-        dest="json",
-        action="store_true",
-        help="Force JSON output (the default).",
-    )
-
-    groups = parser.add_subparsers(dest="group", metavar="<group>", required=True)
-
-    # ---- mail ----
-    mail = groups.add_parser("mail", help="Read, search and send mail.")
-    mail_cmds = mail.add_subparsers(dest="command", metavar="<command>", required=True)
-
-    cmd = _add(mail_cmds, "list", _mail_list, "List mail in a folder, newest first.")
-    cmd.add_argument(
-        "--folder", default="inbox", help="Folder name or path (default: inbox)."
-    )
-    cmd.add_argument("--limit", type=int, default=25, help="Max items (1-100).")
-    cmd.add_argument("--offset", type=int, default=0, help="Pagination offset.")
-    cmd.add_argument("--unread-only", action="store_true", help="Only unread items.")
-    cmd.add_argument("--since", help="ISO-8601 lower bound on received time.")
-    cmd.add_argument("--until", help="ISO-8601 upper bound on received time.")
-    cmd.add_argument(
-        "--from-address", dest="from_address", help="Substring match on sender email."
-    )
-
-    cmd = _add(
-        mail_cmds,
-        "search",
-        _mail_search,
-        "Search a mail folder by subject, body or sender.",
-    )
-    cmd.add_argument("query", help="Search keywords or a raw DASL filter.")
-    cmd.add_argument(
-        "--folder", default="inbox", help="Folder to search (default: inbox)."
-    )
-    cmd.add_argument(
-        "--scope",
-        default="subject_body",
-        choices=["subject_body", "subject", "from", "dasl"],
-        help="Where to look (default: subject_body).",
-    )
-    cmd.add_argument("--limit", type=int, default=25, help="Max items (1-100).")
-
-    cmd = _add(
-        mail_cmds,
-        "get",
-        _mail_get,
-        "Fetch body, metadata and attachment list for one mail.",
-    )
-    cmd.add_argument("entry_id", help="EntryID of the mail item.")
-    cmd.add_argument("--no-body", action="store_true", help="Omit the plain-text body.")
-    cmd.add_argument(
-        "--html", action="store_true", help="Also include the raw HTML body."
-    )
-    cmd.add_argument(
-        "--max-body-chars",
-        dest="max_body_chars",
-        type=int,
-        default=10000,
-        help="Truncate body beyond N chars (0 = no limit).",
-    )
-
-    cmd = _add(
-        mail_cmds,
-        "headers",
-        _mail_headers,
-        "List header names, or fetch selected header values.",
-    )
-    cmd.add_argument("entry_id", help="EntryID of the mail item.")
-    cmd.add_argument(
-        "--header",
-        action="append",
-        default=[],
-        help="Header name to return (repeatable). Omit to list all names.",
-    )
-
-    cmd = _add(
-        mail_cmds,
-        "send",
-        _mail_send,
-        "Compose and send a new mail (or save to Drafts).",
-    )
-    cmd.add_argument("--to", nargs="+", required=True, help="Recipient address(es).")
-    cmd.add_argument("--subject", default="", help="Subject line.")
-    cmd.add_argument("--body", default="", help="Message body.")
-    cmd.add_argument("--cc", nargs="*", help="CC recipient(s).")
-    cmd.add_argument("--bcc", nargs="*", help="BCC recipient(s).")
-    cmd.add_argument("--html", action="store_true", help="Treat body as HTML.")
-    cmd.add_argument("--attach", nargs="*", help="Absolute path(s) to local file(s).")
-    cmd.add_argument(
-        "--importance", default="normal", choices=["low", "normal", "high"]
-    )
-    cmd.add_argument(
-        "--save-only", action="store_true", help="Save to Drafts instead of sending."
-    )
-
-    cmd = _add(
-        mail_cmds, "reply", _mail_reply, "Reply (or reply-all) to an existing mail."
-    )
-    cmd.add_argument("entry_id", help="EntryID of the mail to reply to.")
-    cmd.add_argument(
-        "--body", required=True, help="Reply body (quoted original appended)."
-    )
-    cmd.add_argument(
-        "--reply-all", action="store_true", help="Reply to all recipients."
-    )
-    cmd.add_argument("--html", action="store_true", help="Treat body as HTML.")
-    cmd.add_argument("--attach", nargs="*", help="Absolute path(s) to file(s).")
-    cmd.add_argument(
-        "--save-only", action="store_true", help="Save to Drafts instead of sending."
-    )
-
-    cmd = _add(
-        mail_cmds,
-        "forward",
-        _mail_forward,
-        "Forward an existing mail with an optional note.",
-    )
-    cmd.add_argument("entry_id", help="EntryID of the mail to forward.")
-    cmd.add_argument("--to", nargs="+", required=True, help="Forward recipient(s).")
-    cmd.add_argument(
-        "--body", default="", help="Optional note above the forwarded mail."
-    )
-    cmd.add_argument("--cc", nargs="*", help="CC recipient(s).")
-    cmd.add_argument("--html", action="store_true", help="Treat body as HTML.")
-    cmd.add_argument(
-        "--save-only", action="store_true", help="Save to Drafts instead of sending."
-    )
-
-    cmd = _add(mail_cmds, "move", _mail_move, "Move a mail to another folder.")
-    cmd.add_argument("entry_id", help="EntryID of the mail to move.")
-    cmd.add_argument("target_folder", help="Destination folder.")
-
-    cmd = _add(
-        mail_cmds, "delete", _mail_delete, "Delete a mail (moved to Deleted Items)."
-    )
-    cmd.add_argument("entry_id", help="EntryID of the mail to delete.")
-
-    cmd = _add(
-        mail_cmds, "mark", _mail_mark, "Toggle read state and/or follow-up flag."
-    )
-    cmd.add_argument("entry_id", help="EntryID of the mail.")
-    cmd.add_argument("--read", action="store_true", help="Mark as read.")
-    cmd.add_argument("--unread", action="store_true", help="Mark as unread.")
-    cmd.add_argument("--flag", action="store_true", help="Flag for follow-up.")
-    cmd.add_argument("--unflag", action="store_true", help="Clear the follow-up flag.")
-
-    attachments = mail_cmds.add_parser(
-        "attachments", help="List or save mail attachments."
-    )
-    attachment_cmds = attachments.add_subparsers(
-        dest="subcommand", metavar="<subcommand>", required=True
-    )
-
-    cmd = _add(
-        attachment_cmds, "list", _mail_attachments_list, "List attachments on a mail."
-    )
-    cmd.add_argument("entry_id", help="EntryID of the mail.")
-
-    cmd = _add(
-        attachment_cmds,
-        "save",
-        _mail_attachments_save,
-        "Save mail attachments to a directory.",
-    )
-    cmd.add_argument("entry_id", help="EntryID of the mail.")
-    cmd.add_argument("output_dir", help="Absolute directory under your user profile.")
-    cmd.add_argument(
-        "--index", type=int, help="1-indexed attachment. Omit to save all."
-    )
-
-    drafts = mail_cmds.add_parser("drafts", help="Edit or send saved drafts.")
-    draft_cmds = drafts.add_subparsers(
-        dest="subcommand", metavar="<subcommand>", required=True
-    )
-
-    cmd = _add(
-        draft_cmds,
-        "edit",
-        _mail_drafts_edit,
-        "Update fields on a saved draft (only the flags you pass change).",
-    )
-    cmd.add_argument("entry_id", help="EntryID of the draft.")
-    cmd.add_argument("--to", nargs="+", help="Replace recipient address(es).")
-    cmd.add_argument("--subject", help="Replace the subject line.")
-    cmd.add_argument("--body", help="Replace the message body.")
-    cmd.add_argument("--cc", nargs="*", help="Replace CC recipient(s).")
-    cmd.add_argument("--bcc", nargs="*", help="Replace BCC recipient(s).")
-    cmd.add_argument("--html", action="store_true", help="Treat --body as HTML.")
-    cmd.add_argument(
-        "--attach", nargs="*", help="Absolute path(s) to add as attachment(s)."
-    )
-    cmd.add_argument(
-        "--importance", choices=["low", "normal", "high"], help="Set importance."
-    )
-
-    cmd = _add(draft_cmds, "send", _mail_drafts_send, "Send a saved draft as-is.")
-    cmd.add_argument("entry_id", help="EntryID of the draft to send.")
-
-    # ---- folders ----
-    folders = groups.add_parser("folders", help="List and create mail folders.")
-    folders_cmds = folders.add_subparsers(
-        dest="command", metavar="<command>", required=True
-    )
-
-    cmd = _add(folders_cmds, "list", _folders_list, "List folders as a tree.")
-    cmd.add_argument("--root", help="Start folder (default: whole default store).")
-    cmd.add_argument(
-        "--max-depth", dest="max_depth", type=int, default=4, help="Recursion depth."
-    )
-
-    cmd = _add(folders_cmds, "create", _folders_create, "Create a new subfolder.")
-    cmd.add_argument("name", help="New folder name.")
-    cmd.add_argument("--parent", help="Parent folder (default: Inbox).")
-
-    # ---- calendar ----
-    calendar = groups.add_parser("calendar", help="Manage calendar events / meetings.")
-    calendar_cmds = calendar.add_subparsers(
-        dest="command", metavar="<command>", required=True
-    )
-
-    cmd = _add(calendar_cmds, "list", _calendar_list, "List events in a date range.")
-    cmd.add_argument("--start", help="ISO-8601 start (default: now).")
-    cmd.add_argument("--end", help="ISO-8601 end (default: start + 14 days).")
-    cmd.add_argument("--limit", type=int, default=50, help="Max events.")
-    cmd.add_argument(
-        "--no-recurrences", action="store_true", help="Don't expand recurring series."
-    )
-
-    cmd = _add(calendar_cmds, "get", _calendar_get, "Get full detail for one event.")
-    cmd.add_argument("entry_id", help="EntryID of the event.")
-
-    cmd = _add(
-        calendar_cmds, "create", _calendar_create, "Create an appointment or meeting."
-    )
-    cmd.add_argument("--subject", required=True, help="Event subject.")
-    cmd.add_argument("--start", required=True, help="ISO-8601 start.")
-    cmd.add_argument("--end", required=True, help="ISO-8601 end.")
-    cmd.add_argument("--location", help="Location.")
-    cmd.add_argument("--body", help="Event body/notes.")
-    cmd.add_argument(
-        "--attendees", nargs="*", help="Attendee address(es); makes it a meeting."
-    )
-    cmd.add_argument("--online", action="store_true", help="Mark as an online meeting.")
-    cmd.add_argument(
-        "--reminder-minutes",
-        dest="reminder_minutes",
-        type=int,
-        default=15,
-        help="Reminder minutes before start.",
-    )
-    cmd.add_argument(
-        "--recur-type",
-        choices=["daily", "weekly", "monthly", "yearly"],
-        help="Recurrence cadence.",
-    )
-    cmd.add_argument("--recur-interval", type=int, default=1, help="Every N units.")
-    cmd.add_argument("--recur-occurrences", type=int, help="End after N occurrences.")
-    cmd.add_argument("--recur-end-date", help="ISO-8601 date to end the series.")
-
-    cmd = _add(
-        calendar_cmds, "update", _calendar_update, "Update fields on an existing event."
-    )
-    cmd.add_argument("entry_id", help="EntryID of the event.")
-    cmd.add_argument("--subject")
-    cmd.add_argument("--start")
-    cmd.add_argument("--end")
-    cmd.add_argument("--location")
-    cmd.add_argument("--body")
-
-    cmd = _add(calendar_cmds, "delete", _calendar_delete, "Delete an event.")
-    cmd.add_argument("entry_id", help="EntryID of the event.")
-
-    cmd = _add(
-        calendar_cmds,
-        "respond",
-        _calendar_respond,
-        "Accept / tentative / decline a meeting.",
-    )
-    cmd.add_argument("entry_id", help="EntryID of the meeting.")
-    cmd.add_argument("response", choices=["accept", "tentative", "decline"])
-    cmd.add_argument(
-        "--no-send", action="store_true", help="Don't send a response to the organizer."
-    )
-
-    # ---- contacts ----
-    contacts = groups.add_parser("contacts", help="List, search and resolve contacts.")
-    contacts_cmds = contacts.add_subparsers(
-        dest="command", metavar="<command>", required=True
-    )
-
-    cmd = _add(
-        contacts_cmds,
-        "list",
-        _contacts_list,
-        "List contacts across all contact folders.",
-    )
-    cmd.add_argument("--limit", type=int, default=50, help="Max contacts.")
-    cmd.add_argument("--offset", type=int, default=0, help="Pagination offset.")
-
-    cmd = _add(
-        contacts_cmds,
-        "search",
-        _contacts_search,
-        "Search contacts (and the org directory).",
-    )
-    cmd.add_argument("query", help="Search words.")
-    cmd.add_argument("--limit", type=int, default=25, help="Max results.")
-    cmd.add_argument(
-        "--no-directory", action="store_true", help="Skip the Global Address List."
-    )
-
-    cmd = _add(contacts_cmds, "get", _contacts_get, "Get full detail for one contact.")
-    cmd.add_argument("entry_id", help="EntryID of the contact.")
-
-    cmd = _add(
-        contacts_cmds,
-        "resolve",
-        _contacts_resolve,
-        "Resolve a name to an SMTP address.",
-    )
-    cmd.add_argument("name", help="Name or partial address to resolve.")
-
-    # ---- tasks ----
-    tasks = groups.add_parser("tasks", help="Manage tasks / to-dos.")
-    tasks_cmds = tasks.add_subparsers(
-        dest="command", metavar="<command>", required=True
-    )
-
-    cmd = _add(tasks_cmds, "list", _tasks_list, "List tasks, soonest due first.")
-    cmd.add_argument("--limit", type=int, default=50, help="Max tasks.")
-    cmd.add_argument(
-        "--include-completed", action="store_true", help="Include completed tasks."
-    )
-
-    cmd = _add(tasks_cmds, "create", _tasks_create, "Create a task.")
-    cmd.add_argument("--subject", required=True, help="Task subject.")
-    cmd.add_argument("--due-date", dest="due_date", help="ISO-8601 due date.")
-    cmd.add_argument("--body", help="Task notes.")
-    cmd.add_argument(
-        "--importance", default="normal", choices=["low", "normal", "high"]
-    )
-    cmd.add_argument("--reminder", help="ISO-8601 reminder time.")
-
-    cmd = _add(tasks_cmds, "complete", _tasks_complete, "Mark a task complete.")
-    cmd.add_argument("entry_id", help="EntryID of the task.")
-
-    # ---- categories ----
-    categories = groups.add_parser(
-        "categories", help="List categories, set them on items."
-    )
-    categories_cmds = categories.add_subparsers(
-        dest="command", metavar="<command>", required=True
-    )
-
-    _add(categories_cmds, "list", _categories_list, "List all color categories.")
-
-    cmd = _add(categories_cmds, "set", _categories_set, "Set categories on an item.")
-    cmd.add_argument("entry_id", help="EntryID of the item.")
-    cmd.add_argument("categories", help="Comma-separated category names.")
-
-    # ---- rules ----
-    rules = groups.add_parser("rules", help="List and toggle mail rules.")
-    rules_cmds = rules.add_subparsers(
-        dest="command", metavar="<command>", required=True
-    )
-
-    _add(rules_cmds, "list", _rules_list, "List mail rules and their on/off state.")
-
-    cmd = _add(
-        rules_cmds, "toggle", _rules_toggle, "Enable or disable a mail rule by name."
-    )
-    cmd.add_argument("rule_name", help="Exact rule name.")
-    cmd.add_argument(
-        "--disable", action="store_true", help="Disable the rule (default: enable)."
-    )
-
-    # ---- account ----
-    account = groups.add_parser("account", help="Account / mailbox info.")
-    account_cmds = account.add_subparsers(
-        dest="command", metavar="<command>", required=True
-    )
-    _add(
-        account_cmds,
-        "whoami",
-        _account_whoami,
-        "Show the bound mailbox, accounts and local time.",
-    )
-    _add(
-        account_cmds, "ooo", _account_ooo, "Read the Out-of-Office (auto-reply) state."
-    )
-
-    return parser
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv)
-    fmt = "markdown" if getattr(args, "markdown", False) else "json"
-
-    handler: Handler = args._handler
-
+def _execute(operation: Operation) -> None:
+    """Open Outlook, run ``operation``, print its payload, map errors to exit codes."""
     from outlook_cli.connection import OutlookConnection, OutlookConnectionError
     from outlook_cli.errors import OutlookError, format_com_error
 
     try:
         with OutlookConnection() as (outlook, namespace):
-            result = handler(args, outlook, namespace)
+            result = operation(outlook, namespace)
     except OutlookConnectionError as exc:
-        print(str(exc), file=sys.stderr)
-        return 2
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
     except OutlookError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        return 1
-    except KeyboardInterrupt:
-        print("Interrupted.", file=sys.stderr)
-        return 130
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    except KeyboardInterrupt as exc:
+        typer.echo("Interrupted.", err=True)
+        raise typer.Exit(130) from exc
     except BaseException as exc:  # noqa: BLE001
-        print(f"Error: {format_com_error(exc)}", file=sys.stderr)
-        return 1
+        typer.echo(f"Error: {format_com_error(exc)}", err=True)
+        raise typer.Exit(1) from exc
 
-    print(format_response(result, fmt))
-    return 0
+    typer.echo(format_response(result, _output_format))
+
+
+app = typer.Typer(
+    name="outlook",
+    help="Command-line control of classic Microsoft Outlook (Windows, via COM).",
+    no_args_is_help=True,
+)
+mail_app = typer.Typer(help="Read, search and send mail.", no_args_is_help=True)
+attachments_app = typer.Typer(help="List or save mail attachments.", no_args_is_help=True)
+drafts_app = typer.Typer(help="Edit or send saved drafts.", no_args_is_help=True)
+folders_app = typer.Typer(help="List and create mail folders.", no_args_is_help=True)
+calendar_app = typer.Typer(help="Manage calendar events / meetings.", no_args_is_help=True)
+contacts_app = typer.Typer(help="List, search and resolve contacts.", no_args_is_help=True)
+tasks_app = typer.Typer(help="Manage tasks / to-dos.", no_args_is_help=True)
+categories_app = typer.Typer(help="List categories, set them on items.", no_args_is_help=True)
+rules_app = typer.Typer(help="List and toggle mail rules.", no_args_is_help=True)
+account_app = typer.Typer(help="Account / mailbox info.", no_args_is_help=True)
+
+mail_app.add_typer(attachments_app, name="attachments")
+mail_app.add_typer(drafts_app, name="drafts")
+app.add_typer(mail_app, name="mail")
+app.add_typer(folders_app, name="folders")
+app.add_typer(calendar_app, name="calendar")
+app.add_typer(contacts_app, name="contacts")
+app.add_typer(tasks_app, name="tasks")
+app.add_typer(categories_app, name="categories")
+app.add_typer(rules_app, name="rules")
+app.add_typer(account_app, name="account")
+
+
+@app.callback()
+def select_output_format(
+    markdown: Annotated[
+        bool,
+        typer.Option(
+            "--markdown", help="Render output as human-readable markdown (default is JSON)."
+        ),
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Force JSON output (the default).")
+    ] = False,
+) -> None:
+    if markdown and json_output:
+        raise typer.BadParameter("--markdown and --json are mutually exclusive.")
+
+    global _output_format
+    _output_format = ResponseFormat.MARKDOWN if markdown else ResponseFormat.JSON
+
+
+# --------------------------------------------------------------------------
+# mail
+# --------------------------------------------------------------------------
+
+
+@mail_app.command("list")
+def mail_list(
+    folder: Annotated[str, typer.Option(help="Folder name or path.")] = "inbox",
+    limit: Annotated[int, typer.Option(help="Max items (1-100).")] = 25,
+    offset: Annotated[int, typer.Option(help="Pagination offset.")] = 0,
+    unread_only: Annotated[bool, typer.Option("--unread-only", help="Only unread items.")] = False,
+    since: Annotated[
+        Optional[str], typer.Option(help="ISO-8601 lower bound on received time.")
+    ] = None,
+    until: Annotated[
+        Optional[str], typer.Option(help="ISO-8601 upper bound on received time.")
+    ] = None,
+    from_address: Annotated[
+        Optional[str], typer.Option(help="Substring match on sender email.")
+    ] = None,
+) -> None:
+    """List mail in a folder, newest first."""
+    from outlook_cli.client import mail
+
+    _execute(
+        lambda outlook, ns: mail.list_mails(
+            outlook,
+            ns,
+            folder=folder,
+            limit=limit,
+            offset=offset,
+            unread_only=unread_only,
+            since=since,
+            until=until,
+            from_address=from_address,
+        )
+    )
+
+
+@mail_app.command("search")
+def mail_search(
+    query: Annotated[str, typer.Argument(help="Search keywords or a raw DASL filter.")],
+    folder: Annotated[str, typer.Option(help="Folder to search.")] = "inbox",
+    scope: Annotated[SearchScope, typer.Option(help="Where to look.")] = SearchScope.SUBJECT_BODY,
+    limit: Annotated[int, typer.Option(help="Max items (1-100).")] = 25,
+) -> None:
+    """Search a mail folder by subject, body or sender."""
+    from outlook_cli.client import mail
+
+    _execute(
+        lambda outlook, ns: mail.search_mails(
+            outlook, ns, query=query, folder=folder, limit=limit, scope=scope.value
+        )
+    )
+
+
+@mail_app.command("get")
+def mail_get(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the mail item.")],
+    no_body: Annotated[bool, typer.Option("--no-body", help="Omit the plain-text body.")] = False,
+    html: Annotated[bool, typer.Option("--html", help="Also include the raw HTML body.")] = False,
+    max_body_chars: Annotated[
+        int, typer.Option(help="Truncate body beyond N chars (0 = no limit).")
+    ] = 10000,
+) -> None:
+    """Fetch body, metadata and attachment list for one mail."""
+    from outlook_cli.client import mail
+
+    _execute(
+        lambda outlook, ns: mail.get_mail(
+            outlook,
+            ns,
+            entry_id=entry_id,
+            include_body=not no_body,
+            include_html=html,
+            max_body_chars=max_body_chars,
+        )
+    )
+
+
+@mail_app.command("headers")
+def mail_headers(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the mail item.")],
+    header: Annotated[
+        Optional[list[str]],
+        typer.Option(help="Header name to return (repeatable). Omit to list all names."),
+    ] = None,
+) -> None:
+    """List header names, or fetch selected header values."""
+    from outlook_cli.client import mail
+
+    _execute(
+        lambda outlook, ns: mail.get_mail_headers(
+            outlook, ns, entry_id=entry_id, header_keys=header
+        )
+    )
+
+
+@mail_app.command("send")
+def mail_send(
+    to: Annotated[list[str], typer.Option(help="Recipient address (repeatable).")],
+    subject: Annotated[str, typer.Option(help="Subject line.")] = "",
+    body: Annotated[str, typer.Option(help="Message body.")] = "",
+    cc: Annotated[Optional[list[str]], typer.Option(help="CC recipient (repeatable).")] = None,
+    bcc: Annotated[Optional[list[str]], typer.Option(help="BCC recipient (repeatable).")] = None,
+    html: Annotated[bool, typer.Option("--html", help="Treat body as HTML.")] = False,
+    attach: Annotated[
+        Optional[list[str]],
+        typer.Option(help="Absolute path to a local file (repeatable)."),
+    ] = None,
+    importance: Annotated[Importance, typer.Option()] = Importance.NORMAL,
+    save_only: Annotated[bool, typer.Option("--save-only", help="Save to Drafts instead of sending.")] = False,
+) -> None:
+    """Compose and send a new mail (or save to Drafts)."""
+    from outlook_cli.client import mail
+
+    _execute(
+        lambda outlook, ns: mail.send_mail(
+            outlook,
+            ns,
+            to=to,
+            subject=subject,
+            body=body,
+            cc=cc,
+            bcc=bcc,
+            html=html,
+            attachments=attach,
+            importance=importance.value,
+            save_only=save_only,
+        )
+    )
+
+
+@mail_app.command("reply")
+def mail_reply(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the mail to reply to.")],
+    body: Annotated[str, typer.Option(help="Reply body (quoted original appended).")],
+    reply_all: Annotated[bool, typer.Option("--reply-all", help="Reply to all recipients.")] = False,
+    html: Annotated[bool, typer.Option("--html", help="Treat body as HTML.")] = False,
+    attach: Annotated[
+        Optional[list[str]], typer.Option(help="Absolute path to a file (repeatable).")
+    ] = None,
+    save_only: Annotated[bool, typer.Option("--save-only", help="Save to Drafts instead of sending.")] = False,
+) -> None:
+    """Reply (or reply-all) to an existing mail."""
+    from outlook_cli.client import mail
+
+    _execute(
+        lambda outlook, ns: mail.reply_mail(
+            outlook,
+            ns,
+            entry_id=entry_id,
+            body=body,
+            reply_all=reply_all,
+            html=html,
+            attachments=attach,
+            save_only=save_only,
+        )
+    )
+
+
+@mail_app.command("forward")
+def mail_forward(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the mail to forward.")],
+    to: Annotated[list[str], typer.Option(help="Forward recipient (repeatable).")],
+    body: Annotated[str, typer.Option(help="Optional note above the forwarded mail.")] = "",
+    cc: Annotated[Optional[list[str]], typer.Option(help="CC recipient (repeatable).")] = None,
+    html: Annotated[bool, typer.Option("--html", help="Treat body as HTML.")] = False,
+    save_only: Annotated[bool, typer.Option("--save-only", help="Save to Drafts instead of sending.")] = False,
+) -> None:
+    """Forward an existing mail with an optional note."""
+    from outlook_cli.client import mail
+
+    _execute(
+        lambda outlook, ns: mail.forward_mail(
+            outlook,
+            ns,
+            entry_id=entry_id,
+            to=to,
+            body=body,
+            cc=cc,
+            html=html,
+            save_only=save_only,
+        )
+    )
+
+
+@mail_app.command("move")
+def mail_move(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the mail to move.")],
+    target_folder: Annotated[str, typer.Argument(help="Destination folder.")],
+) -> None:
+    """Move a mail to another folder."""
+    from outlook_cli.client import mail
+
+    _execute(
+        lambda outlook, ns: mail.move_mail(
+            outlook, ns, entry_id=entry_id, target_folder=target_folder
+        )
+    )
+
+
+@mail_app.command("delete")
+def mail_delete(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the mail to delete.")],
+) -> None:
+    """Delete a mail (moved to Deleted Items)."""
+    from outlook_cli.client import mail
+
+    _execute(lambda outlook, ns: mail.delete_mail(outlook, ns, entry_id=entry_id))
+
+
+@mail_app.command("mark")
+def mail_mark(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the mail.")],
+    read: Annotated[bool, typer.Option("--read", help="Mark as read.")] = False,
+    unread: Annotated[bool, typer.Option("--unread", help="Mark as unread.")] = False,
+    flag: Annotated[bool, typer.Option("--flag", help="Flag for follow-up.")] = False,
+    unflag: Annotated[bool, typer.Option("--unflag", help="Clear the follow-up flag.")] = False,
+) -> None:
+    """Toggle read state and/or follow-up flag.
+
+    Four independent flags rather than ``--read/--unread`` pairs: a paired
+    flag resolves conflicting input by last-one-wins, whereas ``--read``
+    and ``--flag`` take precedence over their negations. Omitting both
+    leaves that attribute untouched.
+    """
+    from outlook_cli.client import mail
+
+    read_state = True if read else (False if unread else None)
+    flagged_state = True if flag else (False if unflag else None)
+
+    _execute(
+        lambda outlook, ns: mail.mark_mail(
+            outlook, ns, entry_id=entry_id, read=read_state, flagged=flagged_state
+        )
+    )
+
+
+@attachments_app.command("list")
+def attachments_list(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the mail.")],
+) -> None:
+    """List attachments on a mail."""
+    from outlook_cli.client import mail
+
+    _execute(lambda outlook, ns: mail.list_attachments(outlook, ns, entry_id=entry_id))
+
+
+@attachments_app.command("save")
+def attachments_save(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the mail.")],
+    output_dir: Annotated[
+        str, typer.Argument(help="Absolute directory under your user profile.")
+    ],
+    index: Annotated[
+        Optional[int], typer.Option(help="1-indexed attachment. Omit to save all.")
+    ] = None,
+) -> None:
+    """Save mail attachments to a directory."""
+    from outlook_cli.client import mail
+
+    _execute(
+        lambda outlook, ns: mail.save_attachments(
+            outlook, ns, entry_id=entry_id, output_dir=output_dir, attachment_index=index
+        )
+    )
+
+
+@drafts_app.command("edit")
+def drafts_edit(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the draft.")],
+    to: Annotated[
+        Optional[list[str]], typer.Option(help="Replace recipient address (repeatable).")
+    ] = None,
+    subject: Annotated[Optional[str], typer.Option(help="Replace the subject line.")] = None,
+    body: Annotated[Optional[str], typer.Option(help="Replace the message body.")] = None,
+    cc: Annotated[
+        Optional[list[str]], typer.Option(help="Replace CC recipient (repeatable).")
+    ] = None,
+    bcc: Annotated[
+        Optional[list[str]], typer.Option(help="Replace BCC recipient (repeatable).")
+    ] = None,
+    html: Annotated[bool, typer.Option("--html", help="Treat --body as HTML.")] = False,
+    attach: Annotated[
+        Optional[list[str]],
+        typer.Option(help="Absolute path to add as an attachment (repeatable)."),
+    ] = None,
+    importance: Annotated[Optional[Importance], typer.Option(help="Set importance.")] = None,
+) -> None:
+    """Update fields on a saved draft (only the flags you pass change).
+
+    A repeatable option cannot carry an empty list, so there is no way to
+    clear an existing recipient list here — pass the recipients you want
+    to keep, or delete and recreate the draft.
+    """
+    from outlook_cli.client import mail
+
+    _execute(
+        lambda outlook, ns: mail.edit_draft(
+            outlook,
+            ns,
+            entry_id=entry_id,
+            to=to,
+            subject=subject,
+            body=body,
+            cc=cc,
+            bcc=bcc,
+            html=html,
+            attachments=attach,
+            importance=importance.value if importance else None,
+        )
+    )
+
+
+@drafts_app.command("send")
+def drafts_send(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the draft to send.")],
+) -> None:
+    """Send a saved draft as-is."""
+    from outlook_cli.client import mail
+
+    _execute(lambda outlook, ns: mail.send_draft(outlook, ns, entry_id=entry_id))
+
+
+# --------------------------------------------------------------------------
+# folders
+# --------------------------------------------------------------------------
+
+
+@folders_app.command("list")
+def folders_list(
+    root: Annotated[
+        Optional[str], typer.Option(help="Start folder (default: whole default store).")
+    ] = None,
+    max_depth: Annotated[int, typer.Option(help="Recursion depth.")] = 4,
+) -> None:
+    """List folders as a tree."""
+    from outlook_cli.client import folders
+
+    def list_as_payload(outlook: Any, ns: Any) -> dict[str, Any]:
+        items = folders.list_folders(outlook, ns, root=root, max_depth=max_depth)
+        return {"count": len(items), "items": items}
+
+    _execute(list_as_payload)
+
+
+@folders_app.command("create")
+def folders_create(
+    name: Annotated[str, typer.Argument(help="New folder name.")],
+    parent: Annotated[Optional[str], typer.Option(help="Parent folder (default: Inbox).")] = None,
+) -> None:
+    """Create a new subfolder."""
+    from outlook_cli.client import folders
+
+    _execute(lambda outlook, ns: folders.create_folder(outlook, ns, parent=parent, name=name))
+
+
+# --------------------------------------------------------------------------
+# calendar
+# --------------------------------------------------------------------------
+
+
+@calendar_app.command("list")
+def calendar_list(
+    start: Annotated[Optional[str], typer.Option(help="ISO-8601 start (default: now).")] = None,
+    end: Annotated[
+        Optional[str], typer.Option(help="ISO-8601 end (default: start + 14 days).")
+    ] = None,
+    limit: Annotated[int, typer.Option(help="Max events.")] = 50,
+    no_recurrences: Annotated[bool, typer.Option("--no-recurrences", help="Don't expand recurring series.")] = False,
+) -> None:
+    """List events in a date range."""
+    from outlook_cli.client import calendar
+
+    _execute(
+        lambda outlook, ns: calendar.list_events(
+            outlook,
+            ns,
+            start=start,
+            end=end,
+            limit=limit,
+            include_recurrences=not no_recurrences,
+        )
+    )
+
+
+@calendar_app.command("get")
+def calendar_get(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the event.")],
+) -> None:
+    """Get full detail for one event."""
+    from outlook_cli.client import calendar
+
+    _execute(lambda outlook, ns: calendar.get_event(outlook, ns, entry_id=entry_id))
+
+
+@calendar_app.command("create")
+def calendar_create(
+    subject: Annotated[str, typer.Option(help="Event subject.")],
+    start: Annotated[str, typer.Option(help="ISO-8601 start.")],
+    end: Annotated[str, typer.Option(help="ISO-8601 end.")],
+    location: Annotated[Optional[str], typer.Option(help="Location.")] = None,
+    body: Annotated[Optional[str], typer.Option(help="Event body/notes.")] = None,
+    attendees: Annotated[
+        Optional[list[str]],
+        typer.Option(help="Attendee address (repeatable); makes it a meeting."),
+    ] = None,
+    online: Annotated[bool, typer.Option("--online", help="Mark as an online meeting.")] = False,
+    reminder_minutes: Annotated[int, typer.Option(help="Reminder minutes before start.")] = 15,
+    recur_type: Annotated[
+        Optional[RecurrenceType], typer.Option(help="Recurrence cadence.")
+    ] = None,
+    recur_interval: Annotated[int, typer.Option(min=1, help="Every N units.")] = 1,
+    recur_occurrences: Annotated[
+        Optional[int], typer.Option(min=1, help="End after N occurrences.")
+    ] = None,
+    recur_end_date: Annotated[
+        Optional[str], typer.Option(help="ISO-8601 date to end the series.")
+    ] = None,
+) -> None:
+    """Create an appointment or meeting."""
+    from outlook_cli.client import calendar
+    from outlook_cli.schemas import Recurrence
+
+    def create_with_recurrence(outlook: Any, ns: Any) -> dict[str, Any]:
+        # Built inside _execute so a ValidationError maps to an exit code
+        # rather than escaping as a traceback. The --recur-* bounds above
+        # mean Recurrence's own ge=1 constraints should never fire here.
+        recurrence = (
+            Recurrence(
+                type=recur_type.value,
+                interval=recur_interval,
+                occurrences=recur_occurrences,
+                end_date=recur_end_date,
+            )
+            if recur_type
+            else None
+        )
+        return calendar.create_event(
+            outlook,
+            ns,
+            subject=subject,
+            start=start,
+            end=end,
+            location=location,
+            body=body,
+            attendees=attendees,
+            is_online_meeting=online,
+            reminder_minutes=reminder_minutes,
+            recurrence=recurrence,
+        )
+
+    _execute(create_with_recurrence)
+
+
+@calendar_app.command("update")
+def calendar_update(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the event.")],
+    subject: Annotated[Optional[str], typer.Option()] = None,
+    start: Annotated[Optional[str], typer.Option()] = None,
+    end: Annotated[Optional[str], typer.Option()] = None,
+    location: Annotated[Optional[str], typer.Option()] = None,
+    body: Annotated[Optional[str], typer.Option()] = None,
+) -> None:
+    """Update fields on an existing event."""
+    from outlook_cli.client import calendar
+
+    _execute(
+        lambda outlook, ns: calendar.update_event(
+            outlook,
+            ns,
+            entry_id=entry_id,
+            subject=subject,
+            start=start,
+            end=end,
+            location=location,
+            body=body,
+        )
+    )
+
+
+@calendar_app.command("delete")
+def calendar_delete(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the event.")],
+) -> None:
+    """Delete an event."""
+    from outlook_cli.client import calendar
+
+    _execute(lambda outlook, ns: calendar.delete_event(outlook, ns, entry_id=entry_id))
+
+
+@calendar_app.command("respond")
+def calendar_respond(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the meeting.")],
+    response: Annotated[MeetingResponse, typer.Argument()],
+    no_send: Annotated[
+        bool, typer.Option("--no-send", help="Don't send a response to the organizer.")
+    ] = False,
+) -> None:
+    """Accept / tentative / decline a meeting."""
+    from outlook_cli.client import calendar
+
+    _execute(
+        lambda outlook, ns: calendar.respond_event(
+            outlook, ns, entry_id=entry_id, response=response.value, send_response=not no_send
+        )
+    )
+
+
+# --------------------------------------------------------------------------
+# contacts
+# --------------------------------------------------------------------------
+
+
+@contacts_app.command("list")
+def contacts_list(
+    limit: Annotated[int, typer.Option(help="Max contacts.")] = 50,
+    offset: Annotated[int, typer.Option(help="Pagination offset.")] = 0,
+) -> None:
+    """List contacts across all contact folders."""
+    from outlook_cli.client import contacts
+
+    _execute(lambda outlook, ns: contacts.list_contacts(outlook, ns, limit=limit, offset=offset))
+
+
+@contacts_app.command("search")
+def contacts_search(
+    query: Annotated[str, typer.Argument(help="Search words.")],
+    limit: Annotated[int, typer.Option(help="Max results.")] = 25,
+    no_directory: Annotated[bool, typer.Option("--no-directory", help="Skip the Global Address List.")] = False,
+) -> None:
+    """Search contacts (and the org directory)."""
+    from outlook_cli.client import contacts
+
+    _execute(
+        lambda outlook, ns: contacts.search_contacts(
+            outlook, ns, query=query, limit=limit, include_directory=not no_directory
+        )
+    )
+
+
+@contacts_app.command("get")
+def contacts_get(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the contact.")],
+) -> None:
+    """Get full detail for one contact."""
+    from outlook_cli.client import contacts
+
+    _execute(lambda outlook, ns: contacts.get_contact(outlook, ns, entry_id=entry_id))
+
+
+@contacts_app.command("resolve")
+def contacts_resolve(
+    name: Annotated[str, typer.Argument(help="Name or partial address to resolve.")],
+) -> None:
+    """Resolve a name to an SMTP address."""
+    from outlook_cli.client import contacts
+
+    _execute(lambda outlook, ns: contacts.resolve_name(outlook, ns, name=name))
+
+
+# --------------------------------------------------------------------------
+# tasks
+# --------------------------------------------------------------------------
+
+
+@tasks_app.command("list")
+def tasks_list(
+    limit: Annotated[int, typer.Option(help="Max tasks.")] = 50,
+    include_completed: Annotated[bool, typer.Option("--include-completed", help="Include completed tasks.")] = False,
+) -> None:
+    """List tasks, soonest due first."""
+    from outlook_cli.client import tasks
+
+    _execute(
+        lambda outlook, ns: tasks.list_tasks(
+            outlook, ns, limit=limit, include_completed=include_completed
+        )
+    )
+
+
+@tasks_app.command("create")
+def tasks_create(
+    subject: Annotated[str, typer.Option(help="Task subject.")],
+    due_date: Annotated[Optional[str], typer.Option(help="ISO-8601 due date.")] = None,
+    body: Annotated[Optional[str], typer.Option(help="Task notes.")] = None,
+    importance: Annotated[Importance, typer.Option()] = Importance.NORMAL,
+    reminder: Annotated[Optional[str], typer.Option(help="ISO-8601 reminder time.")] = None,
+) -> None:
+    """Create a task."""
+    from outlook_cli.client import tasks
+
+    _execute(
+        lambda outlook, ns: tasks.create_task(
+            outlook,
+            ns,
+            subject=subject,
+            due_date=due_date,
+            body=body,
+            importance=importance.value,
+            reminder=reminder,
+        )
+    )
+
+
+@tasks_app.command("complete")
+def tasks_complete(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the task.")],
+) -> None:
+    """Mark a task complete."""
+    from outlook_cli.client import tasks
+
+    _execute(lambda outlook, ns: tasks.complete_task(outlook, ns, entry_id=entry_id))
+
+
+# --------------------------------------------------------------------------
+# categories
+# --------------------------------------------------------------------------
+
+
+@categories_app.command("list")
+def categories_list() -> None:
+    """List all color categories."""
+    from outlook_cli.client import categories
+
+    _execute(lambda outlook, ns: categories.list_categories(outlook, ns))
+
+
+@categories_app.command("set")
+def categories_set(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the item.")],
+    category_names: Annotated[str, typer.Argument(help="Comma-separated category names.")],
+) -> None:
+    """Set categories on an item."""
+    from outlook_cli.client import categories
+
+    _execute(
+        lambda outlook, ns: categories.set_category(
+            outlook, ns, entry_id=entry_id, categories=category_names
+        )
+    )
+
+
+# --------------------------------------------------------------------------
+# rules
+# --------------------------------------------------------------------------
+
+
+@rules_app.command("list")
+def rules_list() -> None:
+    """List mail rules and their on/off state."""
+    from outlook_cli.client import rules
+
+    _execute(lambda outlook, ns: rules.list_rules(outlook, ns))
+
+
+@rules_app.command("toggle")
+def rules_toggle(
+    rule_name: Annotated[str, typer.Argument(help="Exact rule name.")],
+    disable: Annotated[bool, typer.Option("--disable", help="Disable the rule (default: enable).")] = False,
+) -> None:
+    """Enable or disable a mail rule by name."""
+    from outlook_cli.client import rules
+
+    _execute(
+        lambda outlook, ns: rules.toggle_rule(outlook, ns, rule_name=rule_name, enabled=not disable)
+    )
+
+
+# --------------------------------------------------------------------------
+# account
+# --------------------------------------------------------------------------
+
+
+@account_app.command("whoami")
+def account_whoami() -> None:
+    """Show the bound mailbox, accounts and local time."""
+    from outlook_cli.client import account
+
+    _execute(lambda outlook, ns: account.whoami(outlook, ns))
+
+
+@account_app.command("ooo")
+def account_ooo() -> None:
+    """Read the Out-of-Office (auto-reply) state."""
+    from outlook_cli.client import account
+
+    _execute(lambda outlook, ns: account.get_out_of_office(outlook, ns))
+
+
+def main() -> None:
+    app()
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

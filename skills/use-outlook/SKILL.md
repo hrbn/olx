@@ -53,7 +53,7 @@ outlook mail get ENTRY_ID
 ```bash
 outlook mail send --to person@example.com --subject "Hello" --body "Hi from outlook-cli"
 ```
-Add `--cc`, `--bcc`, `--attach path1 path2`, `--importance {low,normal,high}`, or `--html` (treat body as HTML) as needed. Pass `--save-only` to save to Drafts instead of sending.
+Add `--cc`, `--bcc`, `--attach`, `--importance {low,normal,high}`, or `--html` (treat body as HTML) as needed. Pass `--save-only` to save to Drafts instead of sending. Options that take several values are repeated once per value: `--to a@b.com --to c@d.com`, `--attach path1 --attach path2`.
 
 **Reply / forward:**
 ```bash

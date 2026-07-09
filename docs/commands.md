@@ -1,981 +1,913 @@
-# Command reference
-
-Full option listing for every `outlook` group and command, generated
-from the argparse definitions in `outlook_cli.cli`.
+# `outlook`
 
 Command-line control of classic Microsoft Outlook (Windows, via COM).
 
-<a id="outlook"></a>
-```default
-usage: outlook [-h] [--markdown | --json] <group> ...
+**Usage**:
+
+```console
+$ outlook [OPTIONS] COMMAND [ARGS]...
 ```
 
-## Positional Arguments
+**Options**:
 
-`<group>`
-: Possible choices: mail, folders, calendar, contacts, tasks, categories, rules, account
+* `--markdown`: Render output as human-readable markdown (default is JSON).
+* `--json`: Force JSON output (the default).
+* `--install-completion`: Install completion for the current shell.
+* `--show-completion`: Show completion for the current shell, to copy it or customize the installation.
+* `--help`: Show this message and exit.
 
-## Named Arguments
+**Commands**:
 
-`--markdown`
-: Render output as human-readable markdown (default is JSON).
-  <br/>
-  Default: `False`
+* `mail`: Read, search and send mail.
+* `folders`: List and create mail folders.
+* `calendar`: Manage calendar events / meetings.
+* `contacts`: List, search and resolve contacts.
+* `tasks`: Manage tasks / to-dos.
+* `categories`: List categories, set them on items.
+* `rules`: List and toggle mail rules.
+* `account`: Account / mailbox info.
 
-`--json`
-: Force JSON output (the default).
-  <br/>
-  Default: `False`
-
-## Sub-commands
-
-### mail
+## `outlook mail`
 
 Read, search and send mail.
 
-```default
-outlook mail [-h] <command> ...
+**Usage**:
+
+```console
+$ outlook mail [OPTIONS] COMMAND [ARGS]...
 ```
 
-#### Positional Arguments
+**Options**:
 
-`<command>`
-: Possible choices: list, search, get, headers, send, reply, forward, move, delete, mark, attachments, drafts
+* `--help`: Show this message and exit.
 
-#### Sub-commands
+**Commands**:
 
-##### list
+* `list`: List mail in a folder, newest first.
+* `search`: Search a mail folder by subject, body or...
+* `get`: Fetch body, metadata and attachment list...
+* `headers`: List header names, or fetch selected...
+* `send`: Compose and send a new mail (or save to...
+* `reply`: Reply (or reply-all) to an existing mail.
+* `forward`: Forward an existing mail with an optional...
+* `move`: Move a mail to another folder.
+* `delete`: Delete a mail (moved to Deleted Items).
+* `mark`: Toggle read state and/or follow-up flag.
+* `attachments`: List or save mail attachments.
+* `drafts`: Edit or send saved drafts.
+
+### `outlook mail list`
 
 List mail in a folder, newest first.
 
-```default
-outlook mail list [-h] [--folder FOLDER] [--limit LIMIT] [--offset OFFSET] [--unread-only]
-                  [--since SINCE] [--until UNTIL] [--from-address FROM_ADDRESS]
+**Usage**:
+
+```console
+$ outlook mail list [OPTIONS]
 ```
 
-###### Named Arguments
+**Options**:
 
-`--folder`
-: Folder name or path (default: inbox).
-  <br/>
-  Default: `'inbox'`
+* `--folder TEXT`: Folder name or path.  [default: inbox]
+* `--limit INTEGER`: Max items (1-100).  [default: 25]
+* `--offset INTEGER`: Pagination offset.  [default: 0]
+* `--unread-only`: Only unread items.
+* `--since TEXT`: ISO-8601 lower bound on received time.
+* `--until TEXT`: ISO-8601 upper bound on received time.
+* `--from-address TEXT`: Substring match on sender email.
+* `--help`: Show this message and exit.
 
-`--limit`
-: Max items (1-100).
-  <br/>
-  Default: `25`
-
-`--offset`
-: Pagination offset.
-  <br/>
-  Default: `0`
-
-`--unread-only`
-: Only unread items.
-  <br/>
-  Default: `False`
-
-`--since`
-: ISO-8601 lower bound on received time.
-
-`--until`
-: ISO-8601 upper bound on received time.
-
-`--from-address`
-: Substring match on sender email.
-
-##### search
+### `outlook mail search`
 
 Search a mail folder by subject, body or sender.
 
-```default
-outlook mail search [-h] [--folder FOLDER] [--scope {subject_body,subject,from,dasl}]
-                    [--limit LIMIT]
-                    query
+**Usage**:
+
+```console
+$ outlook mail search [OPTIONS] QUERY
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`query`
-: Search keywords or a raw DASL filter.
+* `QUERY`: Search keywords or a raw DASL filter.  [required]
 
-###### Named Arguments
+**Options**:
 
-`--folder`
-: Folder to search (default: inbox).
-  <br/>
-  Default: `'inbox'`
+* `--folder TEXT`: Folder to search.  [default: inbox]
+* `--scope [subject_body|subject|from|dasl]`: Where to look.  [default: subject_body]
+* `--limit INTEGER`: Max items (1-100).  [default: 25]
+* `--help`: Show this message and exit.
 
-`--scope`
-: Possible choices: subject_body, subject, from, dasl
-  <br/>
-  Where to look (default: subject_body).
-  <br/>
-  Default: `'subject_body'`
-
-`--limit`
-: Max items (1-100).
-  <br/>
-  Default: `25`
-
-##### get
+### `outlook mail get`
 
 Fetch body, metadata and attachment list for one mail.
 
-```default
-outlook mail get [-h] [--no-body] [--html] [--max-body-chars MAX_BODY_CHARS] entry_id
+**Usage**:
+
+```console
+$ outlook mail get [OPTIONS] ENTRY_ID
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the mail item.
+* `ENTRY_ID`: EntryID of the mail item.  [required]
 
-###### Named Arguments
+**Options**:
 
-`--no-body`
-: Omit the plain-text body.
-  <br/>
-  Default: `False`
+* `--no-body`: Omit the plain-text body.
+* `--html`: Also include the raw HTML body.
+* `--max-body-chars INTEGER`: Truncate body beyond N chars (0 = no limit).  [default: 10000]
+* `--help`: Show this message and exit.
 
-`--html`
-: Also include the raw HTML body.
-  <br/>
-  Default: `False`
-
-`--max-body-chars`
-: Truncate body beyond N chars (0 = no limit).
-  <br/>
-  Default: `10000`
-
-##### headers
+### `outlook mail headers`
 
 List header names, or fetch selected header values.
 
-```default
-outlook mail headers [-h] [--header HEADER] entry_id
+**Usage**:
+
+```console
+$ outlook mail headers [OPTIONS] ENTRY_ID
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the mail item.
+* `ENTRY_ID`: EntryID of the mail item.  [required]
 
-###### Named Arguments
+**Options**:
 
-`--header`
-: Header name to return (repeatable). Omit to list all names.
-  <br/>
-  Default: `[]`
+* `--header TEXT`: Header name to return (repeatable). Omit to list all names.
+* `--help`: Show this message and exit.
 
-##### send
+### `outlook mail send`
 
 Compose and send a new mail (or save to Drafts).
 
-```default
-outlook mail send [-h] --to TO [TO ...] [--subject SUBJECT] [--body BODY] [--cc [CC ...]]
-                  [--bcc [BCC ...]] [--html] [--attach [ATTACH ...]]
-                  [--importance {low,normal,high}] [--save-only]
+**Usage**:
+
+```console
+$ outlook mail send [OPTIONS]
 ```
 
-###### Named Arguments
+**Options**:
 
-`--to`
-: Recipient address(es).
+* `--to TEXT`: Recipient address (repeatable).  [required]
+* `--subject TEXT`: Subject line.
+* `--body TEXT`: Message body.
+* `--cc TEXT`: CC recipient (repeatable).
+* `--bcc TEXT`: BCC recipient (repeatable).
+* `--html`: Treat body as HTML.
+* `--attach TEXT`: Absolute path to a local file (repeatable).
+* `--importance [low|normal|high]`: [default: normal]
+* `--save-only`: Save to Drafts instead of sending.
+* `--help`: Show this message and exit.
 
-`--subject`
-: Subject line.
-  <br/>
-  Default: `''`
-
-`--body`
-: Message body.
-  <br/>
-  Default: `''`
-
-`--cc`
-: CC recipient(s).
-
-`--bcc`
-: BCC recipient(s).
-
-`--html`
-: Treat body as HTML.
-  <br/>
-  Default: `False`
-
-`--attach`
-: Absolute path(s) to local file(s).
-
-`--importance`
-: Possible choices: low, normal, high
-  <br/>
-  Default: `'normal'`
-
-`--save-only`
-: Save to Drafts instead of sending.
-  <br/>
-  Default: `False`
-
-##### reply
+### `outlook mail reply`
 
 Reply (or reply-all) to an existing mail.
 
-```default
-outlook mail reply [-h] --body BODY [--reply-all] [--html] [--attach [ATTACH ...]] [--save-only]
-                   entry_id
+**Usage**:
+
+```console
+$ outlook mail reply [OPTIONS] ENTRY_ID
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the mail to reply to.
+* `ENTRY_ID`: EntryID of the mail to reply to.  [required]
 
-###### Named Arguments
+**Options**:
 
-`--body`
-: Reply body (quoted original appended).
+* `--body TEXT`: Reply body (quoted original appended).  [required]
+* `--reply-all`: Reply to all recipients.
+* `--html`: Treat body as HTML.
+* `--attach TEXT`: Absolute path to a file (repeatable).
+* `--save-only`: Save to Drafts instead of sending.
+* `--help`: Show this message and exit.
 
-`--reply-all`
-: Reply to all recipients.
-  <br/>
-  Default: `False`
-
-`--html`
-: Treat body as HTML.
-  <br/>
-  Default: `False`
-
-`--attach`
-: Absolute path(s) to file(s).
-
-`--save-only`
-: Save to Drafts instead of sending.
-  <br/>
-  Default: `False`
-
-##### forward
+### `outlook mail forward`
 
 Forward an existing mail with an optional note.
 
-```default
-outlook mail forward [-h] --to TO [TO ...] [--body BODY] [--cc [CC ...]] [--html] [--save-only]
-                     entry_id
+**Usage**:
+
+```console
+$ outlook mail forward [OPTIONS] ENTRY_ID
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the mail to forward.
+* `ENTRY_ID`: EntryID of the mail to forward.  [required]
 
-###### Named Arguments
+**Options**:
 
-`--to`
-: Forward recipient(s).
+* `--to TEXT`: Forward recipient (repeatable).  [required]
+* `--body TEXT`: Optional note above the forwarded mail.
+* `--cc TEXT`: CC recipient (repeatable).
+* `--html`: Treat body as HTML.
+* `--save-only`: Save to Drafts instead of sending.
+* `--help`: Show this message and exit.
 
-`--body`
-: Optional note above the forwarded mail.
-  <br/>
-  Default: `''`
-
-`--cc`
-: CC recipient(s).
-
-`--html`
-: Treat body as HTML.
-  <br/>
-  Default: `False`
-
-`--save-only`
-: Save to Drafts instead of sending.
-  <br/>
-  Default: `False`
-
-##### move
+### `outlook mail move`
 
 Move a mail to another folder.
 
-```default
-outlook mail move [-h] entry_id target_folder
+**Usage**:
+
+```console
+$ outlook mail move [OPTIONS] ENTRY_ID TARGET_FOLDER
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the mail to move.
+* `ENTRY_ID`: EntryID of the mail to move.  [required]
+* `TARGET_FOLDER`: Destination folder.  [required]
 
-`target_folder`
-: Destination folder.
+**Options**:
 
-##### delete
+* `--help`: Show this message and exit.
+
+### `outlook mail delete`
 
 Delete a mail (moved to Deleted Items).
 
-```default
-outlook mail delete [-h] entry_id
+**Usage**:
+
+```console
+$ outlook mail delete [OPTIONS] ENTRY_ID
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the mail to delete.
+* `ENTRY_ID`: EntryID of the mail to delete.  [required]
 
-##### mark
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook mail mark`
 
 Toggle read state and/or follow-up flag.
 
-```default
-outlook mail mark [-h] [--read] [--unread] [--flag] [--unflag] entry_id
+Four independent flags rather than ``--read/--unread`` pairs: a paired
+flag resolves conflicting input by last-one-wins, whereas ``--read``
+and ``--flag`` take precedence over their negations. Omitting both
+leaves that attribute untouched.
+
+**Usage**:
+
+```console
+$ outlook mail mark [OPTIONS] ENTRY_ID
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the mail.
+* `ENTRY_ID`: EntryID of the mail.  [required]
 
-###### Named Arguments
+**Options**:
 
-`--read`
-: Mark as read.
-  <br/>
-  Default: `False`
+* `--read`: Mark as read.
+* `--unread`: Mark as unread.
+* `--flag`: Flag for follow-up.
+* `--unflag`: Clear the follow-up flag.
+* `--help`: Show this message and exit.
 
-`--unread`
-: Mark as unread.
-  <br/>
-  Default: `False`
-
-`--flag`
-: Flag for follow-up.
-  <br/>
-  Default: `False`
-
-`--unflag`
-: Clear the follow-up flag.
-  <br/>
-  Default: `False`
-
-##### attachments
+### `outlook mail attachments`
 
 List or save mail attachments.
 
-```default
-outlook mail attachments [-h] <subcommand> ...
+**Usage**:
+
+```console
+$ outlook mail attachments [OPTIONS] COMMAND [ARGS]...
 ```
 
-###### Positional Arguments
+**Options**:
 
-`<subcommand>`
-: Possible choices: list, save
+* `--help`: Show this message and exit.
 
-###### Sub-commands
+**Commands**:
 
-####### list
+* `list`: List attachments on a mail.
+* `save`: Save mail attachments to a directory.
+
+#### `outlook mail attachments list`
 
 List attachments on a mail.
 
-```default
-outlook mail attachments list [-h] entry_id
+**Usage**:
+
+```console
+$ outlook mail attachments list [OPTIONS] ENTRY_ID
 ```
 
-######## Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the mail.
+* `ENTRY_ID`: EntryID of the mail.  [required]
 
-####### save
+**Options**:
+
+* `--help`: Show this message and exit.
+
+#### `outlook mail attachments save`
 
 Save mail attachments to a directory.
 
-```default
-outlook mail attachments save [-h] [--index INDEX] entry_id output_dir
+**Usage**:
+
+```console
+$ outlook mail attachments save [OPTIONS] ENTRY_ID OUTPUT_DIR
 ```
 
-######## Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the mail.
+* `ENTRY_ID`: EntryID of the mail.  [required]
+* `OUTPUT_DIR`: Absolute directory under your user profile.  [required]
 
-`output_dir`
-: Absolute directory under your user profile.
+**Options**:
 
-######## Named Arguments
+* `--index INTEGER`: 1-indexed attachment. Omit to save all.
+* `--help`: Show this message and exit.
 
-`--index`
-: 1-indexed attachment. Omit to save all.
-
-##### drafts
+### `outlook mail drafts`
 
 Edit or send saved drafts.
 
-```default
-outlook mail drafts [-h] <subcommand> ...
+**Usage**:
+
+```console
+$ outlook mail drafts [OPTIONS] COMMAND [ARGS]...
 ```
 
-###### Positional Arguments
+**Options**:
 
-`<subcommand>`
-: Possible choices: edit, send
+* `--help`: Show this message and exit.
 
-###### Sub-commands
+**Commands**:
 
-####### edit
+* `edit`: Update fields on a saved draft (only the...
+* `send`: Send a saved draft as-is.
+
+#### `outlook mail drafts edit`
 
 Update fields on a saved draft (only the flags you pass change).
 
-```default
-outlook mail drafts edit [-h] [--to TO [TO ...]] [--subject SUBJECT] [--body BODY] [--cc [CC ...]]
-                         [--bcc [BCC ...]] [--html] [--attach [ATTACH ...]]
-                         [--importance {low,normal,high}]
-                         entry_id
+A repeatable option cannot carry an empty list, so there is no way to
+clear an existing recipient list here — pass the recipients you want
+to keep, or delete and recreate the draft.
+
+**Usage**:
+
+```console
+$ outlook mail drafts edit [OPTIONS] ENTRY_ID
 ```
 
-######## Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the draft.
+* `ENTRY_ID`: EntryID of the draft.  [required]
 
-######## Named Arguments
+**Options**:
 
-`--to`
-: Replace recipient address(es).
+* `--to TEXT`: Replace recipient address (repeatable).
+* `--subject TEXT`: Replace the subject line.
+* `--body TEXT`: Replace the message body.
+* `--cc TEXT`: Replace CC recipient (repeatable).
+* `--bcc TEXT`: Replace BCC recipient (repeatable).
+* `--html`: Treat --body as HTML.
+* `--attach TEXT`: Absolute path to add as an attachment (repeatable).
+* `--importance [low|normal|high]`: Set importance.
+* `--help`: Show this message and exit.
 
-`--subject`
-: Replace the subject line.
-
-`--body`
-: Replace the message body.
-
-`--cc`
-: Replace CC recipient(s).
-
-`--bcc`
-: Replace BCC recipient(s).
-
-`--html`
-: Treat –body as HTML.
-  <br/>
-  Default: `False`
-
-`--attach`
-: Absolute path(s) to add as attachment(s).
-
-`--importance`
-: Possible choices: low, normal, high
-  <br/>
-  Set importance.
-
-####### send
+#### `outlook mail drafts send`
 
 Send a saved draft as-is.
 
-```default
-outlook mail drafts send [-h] entry_id
+**Usage**:
+
+```console
+$ outlook mail drafts send [OPTIONS] ENTRY_ID
 ```
 
-######## Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the draft to send.
+* `ENTRY_ID`: EntryID of the draft to send.  [required]
 
-### folders
+**Options**:
+
+* `--help`: Show this message and exit.
+
+## `outlook folders`
 
 List and create mail folders.
 
-```default
-outlook folders [-h] <command> ...
+**Usage**:
+
+```console
+$ outlook folders [OPTIONS] COMMAND [ARGS]...
 ```
 
-#### Positional Arguments
+**Options**:
 
-`<command>`
-: Possible choices: list, create
+* `--help`: Show this message and exit.
 
-#### Sub-commands
+**Commands**:
 
-##### list
+* `list`: List folders as a tree.
+* `create`: Create a new subfolder.
+
+### `outlook folders list`
 
 List folders as a tree.
 
-```default
-outlook folders list [-h] [--root ROOT] [--max-depth MAX_DEPTH]
+**Usage**:
+
+```console
+$ outlook folders list [OPTIONS]
 ```
 
-###### Named Arguments
+**Options**:
 
-`--root`
-: Start folder (default: whole default store).
+* `--root TEXT`: Start folder (default: whole default store).
+* `--max-depth INTEGER`: Recursion depth.  [default: 4]
+* `--help`: Show this message and exit.
 
-`--max-depth`
-: Recursion depth.
-  <br/>
-  Default: `4`
-
-##### create
+### `outlook folders create`
 
 Create a new subfolder.
 
-```default
-outlook folders create [-h] [--parent PARENT] name
+**Usage**:
+
+```console
+$ outlook folders create [OPTIONS] NAME
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`name`
-: New folder name.
+* `NAME`: New folder name.  [required]
 
-###### Named Arguments
+**Options**:
 
-`--parent`
-: Parent folder (default: Inbox).
+* `--parent TEXT`: Parent folder (default: Inbox).
+* `--help`: Show this message and exit.
 
-### calendar
+## `outlook calendar`
 
 Manage calendar events / meetings.
 
-```default
-outlook calendar [-h] <command> ...
+**Usage**:
+
+```console
+$ outlook calendar [OPTIONS] COMMAND [ARGS]...
 ```
 
-#### Positional Arguments
+**Options**:
 
-`<command>`
-: Possible choices: list, get, create, update, delete, respond
+* `--help`: Show this message and exit.
 
-#### Sub-commands
+**Commands**:
 
-##### list
+* `list`: List events in a date range.
+* `get`: Get full detail for one event.
+* `create`: Create an appointment or meeting.
+* `update`: Update fields on an existing event.
+* `delete`: Delete an event.
+* `respond`: Accept / tentative / decline a meeting.
+
+### `outlook calendar list`
 
 List events in a date range.
 
-```default
-outlook calendar list [-h] [--start START] [--end END] [--limit LIMIT] [--no-recurrences]
+**Usage**:
+
+```console
+$ outlook calendar list [OPTIONS]
 ```
 
-###### Named Arguments
+**Options**:
 
-`--start`
-: ISO-8601 start (default: now).
+* `--start TEXT`: ISO-8601 start (default: now).
+* `--end TEXT`: ISO-8601 end (default: start + 14 days).
+* `--limit INTEGER`: Max events.  [default: 50]
+* `--no-recurrences`: Don&#x27;t expand recurring series.
+* `--help`: Show this message and exit.
 
-`--end`
-: ISO-8601 end (default: start + 14 days).
-
-`--limit`
-: Max events.
-  <br/>
-  Default: `50`
-
-`--no-recurrences`
-: Don’t expand recurring series.
-  <br/>
-  Default: `False`
-
-##### get
+### `outlook calendar get`
 
 Get full detail for one event.
 
-```default
-outlook calendar get [-h] entry_id
+**Usage**:
+
+```console
+$ outlook calendar get [OPTIONS] ENTRY_ID
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the event.
+* `ENTRY_ID`: EntryID of the event.  [required]
 
-##### create
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook calendar create`
 
 Create an appointment or meeting.
 
-```default
-outlook calendar create [-h] --subject SUBJECT --start START --end END [--location LOCATION]
-                        [--body BODY] [--attendees [ATTENDEES ...]] [--online]
-                        [--reminder-minutes REMINDER_MINUTES]
-                        [--recur-type {daily,weekly,monthly,yearly}]
-                        [--recur-interval RECUR_INTERVAL] [--recur-occurrences RECUR_OCCURRENCES]
-                        [--recur-end-date RECUR_END_DATE]
+**Usage**:
+
+```console
+$ outlook calendar create [OPTIONS]
 ```
 
-###### Named Arguments
+**Options**:
 
-`--subject`
-: Event subject.
+* `--subject TEXT`: Event subject.  [required]
+* `--start TEXT`: ISO-8601 start.  [required]
+* `--end TEXT`: ISO-8601 end.  [required]
+* `--location TEXT`: Location.
+* `--body TEXT`: Event body/notes.
+* `--attendees TEXT`: Attendee address (repeatable); makes it a meeting.
+* `--online`: Mark as an online meeting.
+* `--reminder-minutes INTEGER`: Reminder minutes before start.  [default: 15]
+* `--recur-type [daily|weekly|monthly|yearly]`: Recurrence cadence.
+* `--recur-interval INTEGER RANGE`: Every N units.  [default: 1; x&gt;=1]
+* `--recur-occurrences INTEGER RANGE`: End after N occurrences.  [x&gt;=1]
+* `--recur-end-date TEXT`: ISO-8601 date to end the series.
+* `--help`: Show this message and exit.
 
-`--start`
-: ISO-8601 start.
-
-`--end`
-: ISO-8601 end.
-
-`--location`
-: Location.
-
-`--body`
-: Event body/notes.
-
-`--attendees`
-: Attendee address(es); makes it a meeting.
-
-`--online`
-: Mark as an online meeting.
-  <br/>
-  Default: `False`
-
-`--reminder-minutes`
-: Reminder minutes before start.
-  <br/>
-  Default: `15`
-
-`--recur-type`
-: Possible choices: daily, weekly, monthly, yearly
-  <br/>
-  Recurrence cadence.
-
-`--recur-interval`
-: Every N units.
-  <br/>
-  Default: `1`
-
-`--recur-occurrences`
-: End after N occurrences.
-
-`--recur-end-date`
-: ISO-8601 date to end the series.
-
-##### update
+### `outlook calendar update`
 
 Update fields on an existing event.
 
-```default
-outlook calendar update [-h] [--subject SUBJECT] [--start START] [--end END] [--location LOCATION]
-                        [--body BODY]
-                        entry_id
+**Usage**:
+
+```console
+$ outlook calendar update [OPTIONS] ENTRY_ID
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the event.
+* `ENTRY_ID`: EntryID of the event.  [required]
 
-###### Named Arguments
+**Options**:
 
-`--subject`
+* `--subject TEXT`
+* `--start TEXT`
+* `--end TEXT`
+* `--location TEXT`
+* `--body TEXT`
+* `--help`: Show this message and exit.
 
-`--start`
-
-`--end`
-
-`--location`
-
-`--body`
-
-##### delete
+### `outlook calendar delete`
 
 Delete an event.
 
-```default
-outlook calendar delete [-h] entry_id
+**Usage**:
+
+```console
+$ outlook calendar delete [OPTIONS] ENTRY_ID
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the event.
+* `ENTRY_ID`: EntryID of the event.  [required]
 
-##### respond
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook calendar respond`
 
 Accept / tentative / decline a meeting.
 
-```default
-outlook calendar respond [-h] [--no-send] entry_id {accept,tentative,decline}
+**Usage**:
+
+```console
+$ outlook calendar respond [OPTIONS] ENTRY_ID RESPONSE:{accept|tentative|decline}
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the meeting.
+* `ENTRY_ID`: EntryID of the meeting.  [required]
+* `RESPONSE:{accept|tentative|decline}`: [required]
 
-`response`
-: Possible choices: accept, tentative, decline
+**Options**:
 
-###### Named Arguments
+* `--no-send`: Don&#x27;t send a response to the organizer.
+* `--help`: Show this message and exit.
 
-`--no-send`
-: Don’t send a response to the organizer.
-  <br/>
-  Default: `False`
-
-### contacts
+## `outlook contacts`
 
 List, search and resolve contacts.
 
-```default
-outlook contacts [-h] <command> ...
+**Usage**:
+
+```console
+$ outlook contacts [OPTIONS] COMMAND [ARGS]...
 ```
 
-#### Positional Arguments
+**Options**:
 
-`<command>`
-: Possible choices: list, search, get, resolve
+* `--help`: Show this message and exit.
 
-#### Sub-commands
+**Commands**:
 
-##### list
+* `list`: List contacts across all contact folders.
+* `search`: Search contacts (and the org directory).
+* `get`: Get full detail for one contact.
+* `resolve`: Resolve a name to an SMTP address.
+
+### `outlook contacts list`
 
 List contacts across all contact folders.
 
-```default
-outlook contacts list [-h] [--limit LIMIT] [--offset OFFSET]
+**Usage**:
+
+```console
+$ outlook contacts list [OPTIONS]
 ```
 
-###### Named Arguments
+**Options**:
 
-`--limit`
-: Max contacts.
-  <br/>
-  Default: `50`
+* `--limit INTEGER`: Max contacts.  [default: 50]
+* `--offset INTEGER`: Pagination offset.  [default: 0]
+* `--help`: Show this message and exit.
 
-`--offset`
-: Pagination offset.
-  <br/>
-  Default: `0`
-
-##### search
+### `outlook contacts search`
 
 Search contacts (and the org directory).
 
-```default
-outlook contacts search [-h] [--limit LIMIT] [--no-directory] query
+**Usage**:
+
+```console
+$ outlook contacts search [OPTIONS] QUERY
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`query`
-: Search words.
+* `QUERY`: Search words.  [required]
 
-###### Named Arguments
+**Options**:
 
-`--limit`
-: Max results.
-  <br/>
-  Default: `25`
+* `--limit INTEGER`: Max results.  [default: 25]
+* `--no-directory`: Skip the Global Address List.
+* `--help`: Show this message and exit.
 
-`--no-directory`
-: Skip the Global Address List.
-  <br/>
-  Default: `False`
-
-##### get
+### `outlook contacts get`
 
 Get full detail for one contact.
 
-```default
-outlook contacts get [-h] entry_id
+**Usage**:
+
+```console
+$ outlook contacts get [OPTIONS] ENTRY_ID
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the contact.
+* `ENTRY_ID`: EntryID of the contact.  [required]
 
-##### resolve
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook contacts resolve`
 
 Resolve a name to an SMTP address.
 
-```default
-outlook contacts resolve [-h] name
+**Usage**:
+
+```console
+$ outlook contacts resolve [OPTIONS] NAME
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`name`
-: Name or partial address to resolve.
+* `NAME`: Name or partial address to resolve.  [required]
 
-### tasks
+**Options**:
+
+* `--help`: Show this message and exit.
+
+## `outlook tasks`
 
 Manage tasks / to-dos.
 
-```default
-outlook tasks [-h] <command> ...
+**Usage**:
+
+```console
+$ outlook tasks [OPTIONS] COMMAND [ARGS]...
 ```
 
-#### Positional Arguments
+**Options**:
 
-`<command>`
-: Possible choices: list, create, complete
+* `--help`: Show this message and exit.
 
-#### Sub-commands
+**Commands**:
 
-##### list
+* `list`: List tasks, soonest due first.
+* `create`: Create a task.
+* `complete`: Mark a task complete.
+
+### `outlook tasks list`
 
 List tasks, soonest due first.
 
-```default
-outlook tasks list [-h] [--limit LIMIT] [--include-completed]
+**Usage**:
+
+```console
+$ outlook tasks list [OPTIONS]
 ```
 
-###### Named Arguments
+**Options**:
 
-`--limit`
-: Max tasks.
-  <br/>
-  Default: `50`
+* `--limit INTEGER`: Max tasks.  [default: 50]
+* `--include-completed`: Include completed tasks.
+* `--help`: Show this message and exit.
 
-`--include-completed`
-: Include completed tasks.
-  <br/>
-  Default: `False`
-
-##### create
+### `outlook tasks create`
 
 Create a task.
 
-```default
-outlook tasks create [-h] --subject SUBJECT [--due-date DUE_DATE] [--body BODY]
-                     [--importance {low,normal,high}] [--reminder REMINDER]
+**Usage**:
+
+```console
+$ outlook tasks create [OPTIONS]
 ```
 
-###### Named Arguments
+**Options**:
 
-`--subject`
-: Task subject.
+* `--subject TEXT`: Task subject.  [required]
+* `--due-date TEXT`: ISO-8601 due date.
+* `--body TEXT`: Task notes.
+* `--importance [low|normal|high]`: [default: normal]
+* `--reminder TEXT`: ISO-8601 reminder time.
+* `--help`: Show this message and exit.
 
-`--due-date`
-: ISO-8601 due date.
-
-`--body`
-: Task notes.
-
-`--importance`
-: Possible choices: low, normal, high
-  <br/>
-  Default: `'normal'`
-
-`--reminder`
-: ISO-8601 reminder time.
-
-##### complete
+### `outlook tasks complete`
 
 Mark a task complete.
 
-```default
-outlook tasks complete [-h] entry_id
+**Usage**:
+
+```console
+$ outlook tasks complete [OPTIONS] ENTRY_ID
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the task.
+* `ENTRY_ID`: EntryID of the task.  [required]
 
-### categories
+**Options**:
+
+* `--help`: Show this message and exit.
+
+## `outlook categories`
 
 List categories, set them on items.
 
-```default
-outlook categories [-h] <command> ...
+**Usage**:
+
+```console
+$ outlook categories [OPTIONS] COMMAND [ARGS]...
 ```
 
-#### Positional Arguments
+**Options**:
 
-`<command>`
-: Possible choices: list, set
+* `--help`: Show this message and exit.
 
-#### Sub-commands
+**Commands**:
 
-##### list
+* `list`: List all color categories.
+* `set`: Set categories on an item.
+
+### `outlook categories list`
 
 List all color categories.
 
-```default
-outlook categories list [-h]
+**Usage**:
+
+```console
+$ outlook categories list [OPTIONS]
 ```
 
-##### set
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook categories set`
 
 Set categories on an item.
 
-```default
-outlook categories set [-h] entry_id categories
+**Usage**:
+
+```console
+$ outlook categories set [OPTIONS] ENTRY_ID CATEGORY_NAMES
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`entry_id`
-: EntryID of the item.
+* `ENTRY_ID`: EntryID of the item.  [required]
+* `CATEGORY_NAMES`: Comma-separated category names.  [required]
 
-`categories`
-: Comma-separated category names.
+**Options**:
 
-### rules
+* `--help`: Show this message and exit.
+
+## `outlook rules`
 
 List and toggle mail rules.
 
-```default
-outlook rules [-h] <command> ...
+**Usage**:
+
+```console
+$ outlook rules [OPTIONS] COMMAND [ARGS]...
 ```
 
-#### Positional Arguments
+**Options**:
 
-`<command>`
-: Possible choices: list, toggle
+* `--help`: Show this message and exit.
 
-#### Sub-commands
+**Commands**:
 
-##### list
+* `list`: List mail rules and their on/off state.
+* `toggle`: Enable or disable a mail rule by name.
+
+### `outlook rules list`
 
 List mail rules and their on/off state.
 
-```default
-outlook rules list [-h]
+**Usage**:
+
+```console
+$ outlook rules list [OPTIONS]
 ```
 
-##### toggle
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook rules toggle`
 
 Enable or disable a mail rule by name.
 
-```default
-outlook rules toggle [-h] [--disable] rule_name
+**Usage**:
+
+```console
+$ outlook rules toggle [OPTIONS] RULE_NAME
 ```
 
-###### Positional Arguments
+**Arguments**:
 
-`rule_name`
-: Exact rule name.
+* `RULE_NAME`: Exact rule name.  [required]
 
-###### Named Arguments
+**Options**:
 
-`--disable`
-: Disable the rule (default: enable).
-  <br/>
-  Default: `False`
+* `--disable`: Disable the rule (default: enable).
+* `--help`: Show this message and exit.
 
-### account
+## `outlook account`
 
 Account / mailbox info.
 
-```default
-outlook account [-h] <command> ...
+**Usage**:
+
+```console
+$ outlook account [OPTIONS] COMMAND [ARGS]...
 ```
 
-#### Positional Arguments
+**Options**:
 
-`<command>`
-: Possible choices: whoami, ooo
+* `--help`: Show this message and exit.
 
-#### Sub-commands
+**Commands**:
 
-##### whoami
+* `whoami`: Show the bound mailbox, accounts and local...
+* `ooo`: Read the Out-of-Office (auto-reply) state.
+
+### `outlook account whoami`
 
 Show the bound mailbox, accounts and local time.
 
-```default
-outlook account whoami [-h]
+**Usage**:
+
+```console
+$ outlook account whoami [OPTIONS]
 ```
 
-##### ooo
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook account ooo`
 
 Read the Out-of-Office (auto-reply) state.
 
-```default
-outlook account ooo [-h]
+**Usage**:
+
+```console
+$ outlook account ooo [OPTIONS]
 ```
+
+**Options**:
+
+* `--help`: Show this message and exit.
