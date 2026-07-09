@@ -28,6 +28,7 @@ from typing import Annotated, Any, Callable, Optional
 
 import typer
 
+from outlook_cli import REPOSITORY_URL, __version__
 from outlook_cli.schemas import (
     Importance,
     MeetingResponse,
@@ -116,6 +117,15 @@ app.add_typer(rules_app, name="rules")
 app.add_typer(account_app, name="account")
 
 
+def _print_version(context: typer.Context, should_print: bool) -> None:
+    """Eager ``--version`` handler: print and exit before a command is required."""
+    if not should_print or context.resilient_parsing:
+        return
+    typer.echo(f"outlook {__version__}")
+    typer.echo(REPOSITORY_URL)
+    raise typer.Exit()
+
+
 @app.callback()
 def select_output_format(
     markdown: Annotated[
@@ -126,6 +136,15 @@ def select_output_format(
     ] = False,
     json_output: Annotated[
         bool, typer.Option("--json", help="Force JSON output (the default).")
+    ] = False,
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            callback=_print_version,
+            is_eager=True,
+            help="Show the version and repository URL, then exit.",
+        ),
     ] = False,
 ) -> None:
     if markdown and json_output:

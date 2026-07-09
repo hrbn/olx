@@ -100,6 +100,27 @@ def test_unknown_group_errors():
     assert result.exit_code != 0
 
 
+def test_version_prints_version_and_repository_url():
+    from outlook_cli import REPOSITORY_URL, __version__
+
+    result = runner.invoke(cli.app, ["--version"])
+    assert result.exit_code == 0
+    assert result.stdout.splitlines() == [f"outlook {__version__}", REPOSITORY_URL]
+
+
+def test_version_is_eager_and_skips_the_command():
+    # No connection is faked here: --version must exit before any command
+    # body runs, so it can never reach Outlook.
+    result = runner.invoke(cli.app, ["--version", "account", "whoami"])
+    assert result.exit_code == 0
+    assert "whoami" not in result.stdout
+
+
+def test_version_is_a_root_only_flag():
+    result = runner.invoke(cli.app, ["mail", "list", "--version"])
+    assert result.exit_code == 2
+
+
 # Every command, with the minimum arguments it accepts, and the client
 # function it must reach. Paired with the signature-checking recorder this
 # catches a misspelled keyword in any command, not just the ones with

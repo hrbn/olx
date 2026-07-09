@@ -12,6 +12,7 @@ $ outlook [OPTIONS] COMMAND [ARGS]...
 
 * `--markdown`: Render output as human-readable markdown (default is JSON).
 * `--json`: Force JSON output (the default).
+* `--version`: Show the version and repository URL, then exit.
 * `--install-completion`: Install completion for the current shell.
 * `--show-completion`: Show completion for the current shell, to copy it or customize the installation.
 * `--help`: Show this message and exit.
