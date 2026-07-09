@@ -18,6 +18,7 @@ import pytest
 from outlook_cli.client.folders import get_item_by_id
 from outlook_cli.client.mail import (
     delete_mail,
+    edit_draft,
     get_mail,
     get_mail_headers,
     list_attachments,
@@ -184,6 +185,25 @@ def test_send_mail_save_only_creates_draft_without_sending(outlook_conn, test_ma
         for row in purge["items"]:
             if row["subject"] == subject:
                 get_item_by_id(namespace, row["entry_id"]).Delete()
+
+
+def test_edit_draft_updates_only_passed_fields(outlook_conn, draft_mail, test_marker):
+    outlook, namespace = outlook_conn
+    new_subject = f"{test_marker} edited draft"
+    result = edit_draft(
+        outlook,
+        namespace,
+        entry_id=draft_mail,
+        subject=new_subject,
+        body="edited body content",
+    )
+    assert result["status"] == "saved_to_drafts"
+
+    saved = get_mail(outlook, namespace, entry_id=result["entry_id"])
+    assert saved["subject"] == new_subject
+    assert "edited body content" in saved["body"]
+    # `to` was left untouched, so it keeps the fixture's recipient.
+    assert saved["to"]
 
 
 def test_attachments_list_and_save(outlook_conn, tmp_path, test_marker):

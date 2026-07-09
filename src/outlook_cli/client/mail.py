@@ -381,6 +381,82 @@ def send_mail(
     }
 
 
+def edit_draft(
+    outlook: Any,
+    namespace: Any,
+    *,
+    entry_id: str,
+    to: list[str] | None = None,
+    subject: str | None = None,
+    body: str | None = None,
+    cc: list[str] | None = None,
+    bcc: list[str] | None = None,
+    html: bool = False,
+    attachments: list[str] | None = None,
+    importance: str | None = None,
+) -> dict[str, Any]:
+    """Update fields on an existing draft and re-save it.
+
+    Only the fields you pass are changed; omitted fields keep their
+    current values. Recipient lists (``to``/``cc``/``bcc``) replace the
+    draft's existing recipients wholesale, while ``attachments`` are
+    added on top of any already present.
+    """
+    draft = get_item_by_id(namespace, entry_id)
+    if _safe_get(draft, "Class") != OL_CLASS_MAIL:
+        raise OutlookError(f"Item '{entry_id}' is not a mail draft.")
+    if _safe_get(draft, "Sent", False):
+        raise OutlookError(
+            f"Item '{entry_id}' has already been sent and cannot be edited."
+        )
+
+    if to is not None:
+        draft.To = "; ".join(to)
+    if cc is not None:
+        draft.CC = "; ".join(cc)
+    if bcc is not None:
+        draft.BCC = "; ".join(bcc)
+    if subject is not None:
+        draft.Subject = subject
+    if body is not None:
+        if html:
+            draft.BodyFormat = OL_FORMAT_HTML
+            draft.HTMLBody = body
+        else:
+            draft.BodyFormat = OL_FORMAT_PLAIN
+            draft.Body = body
+    if importance is not None:
+        draft.Importance = IMPORTANCE_MAP.get(
+            importance.lower(), OL_IMPORTANCE_NORMAL
+        )
+    for raw_path in attachments or []:
+        draft.Attachments.Add(validate_attachment_path(raw_path))
+
+    draft.Save()
+    return {
+        "status": "saved_to_drafts",
+        "entry_id": draft.EntryID,
+        "subject": draft.Subject,
+    }
+
+
+def send_draft(outlook: Any, namespace: Any, *, entry_id: str) -> dict[str, Any]:
+    """Send an existing draft as-is by EntryID."""
+    draft = get_item_by_id(namespace, entry_id)
+    if _safe_get(draft, "Class") != OL_CLASS_MAIL:
+        raise OutlookError(f"Item '{entry_id}' is not a mail draft.")
+    if _safe_get(draft, "Sent", False):
+        raise OutlookError(f"Item '{entry_id}' has already been sent.")
+
+    # Cache the subject BEFORE Send(): once sent, the underlying COM object
+    # has effectively moved from Drafts to Sent Items and reading any of its
+    # properties raises a "item has been moved or deleted" COM error. See
+    # reply_mail for the full rationale.
+    draft_subject = draft.Subject
+    draft.Send()
+    return {"status": "sent", "entry_id": entry_id, "subject": draft_subject}
+
+
 def reply_mail(
     outlook: Any,
     namespace: Any,
