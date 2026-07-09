@@ -1,9 +1,17 @@
-"""Tests for schemas — Recurrence model."""
+"""Tests for schemas — Recurrence model and the shared choice enums."""
 
 import pytest
 from pydantic import ValidationError
 
-from outlook_cli.schemas import Recurrence, ResponseFormat
+from outlook_cli.constants import IMPORTANCE_MAP
+from outlook_cli.schemas import (
+    Importance,
+    MeetingResponse,
+    Recurrence,
+    RecurrenceType,
+    ResponseFormat,
+    SearchScope,
+)
 
 
 def test_recurrence_minimal():
@@ -12,6 +20,29 @@ def test_recurrence_minimal():
     assert r.interval == 1
     assert r.occurrences is None
     assert r.end_date is None
+
+
+def test_recurrence_accepts_enum_and_stores_plain_str():
+    # use_enum_values keeps the field a str, as the old Literal[...] did.
+    r = Recurrence(type=RecurrenceType.WEEKLY)
+    assert r.type == "weekly"
+    assert type(r.type) is str
+
+
+def test_client_maps_are_keyed_by_enum_values():
+    """The CLI's choice enums and the COM maps must not drift apart."""
+    from outlook_cli.client.calendar import _MEETING_RESPONSE_MAP, _RECURRENCE_TYPE_MAP
+
+    assert set(IMPORTANCE_MAP) == {member.value for member in Importance}
+    assert set(_RECURRENCE_TYPE_MAP) == {member.value for member in RecurrenceType}
+    assert set(_MEETING_RESPONSE_MAP) == {member.value for member in MeetingResponse}
+
+
+def test_str_enum_members_interoperate_with_plain_strings():
+    # A str-mixin Enum hashes and compares by value, so client code may use
+    # either form. (A bare Enum would not — hence the str mixin.)
+    assert SearchScope.SENDER == "from"
+    assert IMPORTANCE_MAP[Importance.HIGH] == IMPORTANCE_MAP["high"]
 
 
 def test_recurrence_full():
