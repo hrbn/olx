@@ -3,14 +3,40 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Literal, Optional
+from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ResponseFormat(str, Enum):
     JSON = "json"
     MARKDOWN = "markdown"
+
+
+class Importance(str, Enum):
+    LOW = "low"
+    NORMAL = "normal"
+    HIGH = "high"
+
+
+class SearchScope(str, Enum):
+    SUBJECT_BODY = "subject_body"
+    SUBJECT = "subject"
+    SENDER = "from"
+    DASL = "dasl"
+
+
+class RecurrenceType(str, Enum):
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
+    YEARLY = "yearly"
+
+
+class MeetingResponse(str, Enum):
+    ACCEPT = "accept"
+    TENTATIVE = "tentative"
+    DECLINE = "decline"
 
 
 class Recurrence(BaseModel):
@@ -20,11 +46,15 @@ class Recurrence(BaseModel):
     weeks / months / years). Provide either ``occurrences`` or
     ``end_date`` to bound the series — if both are omitted the pattern
     runs indefinitely.
+
+    ``use_enum_values`` keeps ``type`` a plain ``str`` once validated, so
+    the field's public contract is unchanged from the ``Literal`` it
+    replaced.
     """
 
-    type: Literal["daily", "weekly", "monthly", "yearly"] = Field(
-        description="Cadence: daily, weekly, monthly, or yearly."
-    )
+    model_config = ConfigDict(use_enum_values=True)
+
+    type: RecurrenceType = Field(description="Cadence: daily, weekly, monthly, or yearly.")
     interval: int = Field(
         default=1, ge=1, description="Every N units (days/weeks/months/years)."
     )

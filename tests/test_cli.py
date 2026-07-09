@@ -10,11 +10,10 @@ only runs on Windows.
 from __future__ import annotations
 
 import importlib
-import io
+import inspect
 import json
 import sys
 import types
-from contextlib import redirect_stdout
 
 import pytest
 
@@ -23,6 +22,8 @@ for _name in ("pythoncom", "win32com", "win32com.client"):
     sys.modules.setdefault(_name, types.ModuleType(_name))
 sys.modules["win32com"].client = sys.modules["win32com.client"]  # type: ignore[attr-defined]
 
+from typer.testing import CliRunner  # noqa: E402
+
 from outlook_cli import cli  # noqa: E402
 
 CLIENT_MODULES = [
@@ -30,24 +31,34 @@ CLIENT_MODULES = [
     "categories", "rules", "account",
 ]
 
+runner = CliRunner()
+
 
 @pytest.fixture
 def recorded(monkeypatch):
-    """Replace every public client function with a recorder; fake the connection."""
+    """Replace every public client function with a recorder; fake the connection.
+
+    The recorder re-binds the *real* function's signature before recording,
+    so a misspelled keyword in cli.py fails here rather than only against
+    live COM on Windows. Without that check a bare ``**kwargs`` recorder
+    accepts any keyword name at all.
+    """
     calls: dict[tuple[str, str], dict] = {}
 
-    def make(mod_name, fn_name):
-        def rec(outlook, ns, **kwargs):
+    def make_recorder(mod_name, fn_name, signature):
+        def record_call(outlook, ns, **kwargs):
+            signature.bind(outlook, ns, **kwargs)
             calls[(mod_name, fn_name)] = kwargs
             return {"_called": f"{mod_name}.{fn_name}", **kwargs}
-        return rec
+        return record_call
 
     for mod_name in CLIENT_MODULES:
         mod = importlib.import_module(f"outlook_cli.client.{mod_name}")
         for attr in dir(mod):
             obj = getattr(mod, attr)
             if callable(obj) and not attr.startswith("_") and getattr(obj, "__module__", None) == mod.__name__:
-                monkeypatch.setattr(mod, attr, make(mod_name, attr))
+                recorder = make_recorder(mod_name, attr, inspect.signature(obj))
+                monkeypatch.setattr(mod, attr, recorder)
 
     class FakeConn:
         def __init__(self, *a, **k):
@@ -65,26 +76,104 @@ def recorded(monkeypatch):
 
 
 def run(argv):
-    buf = io.StringIO()
-    with redirect_stdout(buf):
-        rc = cli.main(argv)
-    return rc, buf.getvalue().strip()
-
-
-def test_parser_builds():
-    parser = cli.build_parser()
-    assert parser.prog == "outlook"
+    result = runner.invoke(cli.app, argv)
+    return result.exit_code, result.stdout.strip()
 
 
 def test_help_exits_zero():
-    with pytest.raises(SystemExit) as e:
-        cli.build_parser().parse_args(["--help"])
-    assert e.value.code == 0
+    result = runner.invoke(cli.app, ["--help"])
+    assert result.exit_code == 0
+    assert "mail" in result.stdout
 
 
-def test_missing_group_errors():
-    with pytest.raises(SystemExit):
-        cli.build_parser().parse_args([])
+def test_bare_invocation_errors_with_usage_on_stderr():
+    # Usage on stderr with exit 2, as argparse did; only explicit --help
+    # prints to stdout and exits 0.
+    result = runner.invoke(cli.app, [])
+    assert result.exit_code == 2
+    assert "Usage" in result.stderr
+    assert result.stdout == ""
+
+
+def test_unknown_group_errors():
+    result = runner.invoke(cli.app, ["nope"])
+    assert result.exit_code != 0
+
+
+# Every command, with the minimum arguments it accepts, and the client
+# function it must reach. Paired with the signature-checking recorder this
+# catches a misspelled keyword in any command, not just the ones with
+# behavioural assertions below.
+COMMAND_DISPATCH = [
+    (["mail", "list"], "mail", "list_mails"),
+    (["mail", "search", "q"], "mail", "search_mails"),
+    (["mail", "get", "EID"], "mail", "get_mail"),
+    (["mail", "headers", "EID"], "mail", "get_mail_headers"),
+    (["mail", "send", "--to", "a@b.com"], "mail", "send_mail"),
+    (["mail", "reply", "EID", "--body", "hi"], "mail", "reply_mail"),
+    (["mail", "forward", "EID", "--to", "a@b.com"], "mail", "forward_mail"),
+    (["mail", "move", "EID", "Archive"], "mail", "move_mail"),
+    (["mail", "delete", "EID"], "mail", "delete_mail"),
+    (["mail", "mark", "EID", "--read"], "mail", "mark_mail"),
+    (["mail", "attachments", "list", "EID"], "mail", "list_attachments"),
+    (["mail", "attachments", "save", "EID", "C:/out"], "mail", "save_attachments"),
+    (["mail", "drafts", "edit", "EID", "--subject", "S"], "mail", "edit_draft"),
+    (["mail", "drafts", "send", "EID"], "mail", "send_draft"),
+    (["folders", "list"], "folders", "list_folders"),
+    (["folders", "create", "New"], "folders", "create_folder"),
+    (["calendar", "list"], "calendar", "list_events"),
+    (["calendar", "get", "EID"], "calendar", "get_event"),
+    (
+        ["calendar", "create", "--subject", "S",
+         "--start", "2026-07-08T10:00", "--end", "2026-07-08T11:00"],
+        "calendar", "create_event",
+    ),
+    (["calendar", "update", "EID", "--subject", "S"], "calendar", "update_event"),
+    (["calendar", "delete", "EID"], "calendar", "delete_event"),
+    (["calendar", "respond", "EID", "accept"], "calendar", "respond_event"),
+    (["contacts", "list"], "contacts", "list_contacts"),
+    (["contacts", "search", "q"], "contacts", "search_contacts"),
+    (["contacts", "get", "EID"], "contacts", "get_contact"),
+    (["contacts", "resolve", "Quinn"], "contacts", "resolve_name"),
+    (["tasks", "list"], "tasks", "list_tasks"),
+    (["tasks", "create", "--subject", "S"], "tasks", "create_task"),
+    (["tasks", "complete", "EID"], "tasks", "complete_task"),
+    (["categories", "list"], "categories", "list_categories"),
+    (["categories", "set", "EID", "Red"], "categories", "set_category"),
+    (["rules", "list"], "rules", "list_rules"),
+    (["rules", "toggle", "My Rule"], "rules", "toggle_rule"),
+    (["account", "whoami"], "account", "whoami"),
+    (["account", "ooo"], "account", "get_out_of_office"),
+]
+
+
+@pytest.mark.parametrize(
+    "argv,module,function", COMMAND_DISPATCH, ids=lambda v: " ".join(v) if isinstance(v, list) else None
+)
+def test_every_command_dispatches_with_valid_kwargs(recorded, argv, module, function):
+    result = runner.invoke(cli.app, argv)
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert (module, function) in recorded
+
+
+def test_command_dispatch_table_covers_every_command():
+    """Guard: a new command added to cli.py must gain a COMMAND_DISPATCH entry."""
+    def walk(typer_app, prefix):
+        for command in typer_app.registered_commands:
+            yield tuple(prefix + [command.name])
+        for group in typer_app.registered_groups:
+            yield from walk(group.typer_instance, prefix + [group.name])
+
+    registered = set(walk(cli.app, []))
+    assert registered, "no commands discovered — the walk is broken"
+
+    invocations = [tuple(argv) for argv, _, _ in COMMAND_DISPATCH]
+    missing = {
+        command
+        for command in registered
+        if not any(argv[: len(command)] == command for argv in invocations)
+    }
+    assert not missing, f"commands with no dispatch test: {sorted(missing)}"
 
 
 def test_mail_list_defaults(recorded):
@@ -96,15 +185,21 @@ def test_mail_list_defaults(recorded):
 
 
 def test_mail_send_multiple_recipients(recorded):
-    rc, _ = run(["mail", "send", "--to", "a@b.com", "c@d.com", "--subject", "Hi", "--body", "yo"])
+    rc, _ = run(["mail", "send", "--to", "a@b.com", "--to", "c@d.com", "--subject", "Hi", "--body", "yo"])
     assert rc == 0
     assert recorded[("mail", "send_mail")]["to"] == ["a@b.com", "c@d.com"]
+
+
+def test_mail_send_importance_passed_as_string(recorded):
+    rc, _ = run(["mail", "send", "--to", "a@b.com", "--importance", "high"])
+    assert rc == 0
+    assert recorded[("mail", "send_mail")]["importance"] == "high"
 
 
 def test_mail_drafts_edit_passes_changed_fields(recorded):
     rc, _ = run([
         "mail", "drafts", "edit", "EID",
-        "--to", "a@b.com", "c@d.com", "--subject", "New", "--body", "hi",
+        "--to", "a@b.com", "--to", "c@d.com", "--subject", "New", "--body", "hi",
     ])
     assert rc == 0
     kw = recorded[("mail", "edit_draft")]
@@ -121,6 +216,12 @@ def test_mail_drafts_send(recorded):
     assert recorded[("mail", "send_draft")]["entry_id"] == "EID"
 
 
+def test_mail_attachments_list(recorded):
+    rc, _ = run(["mail", "attachments", "list", "EID"])
+    assert rc == 0
+    assert recorded[("mail", "list_attachments")]["entry_id"] == "EID"
+
+
 def test_mark_flag_translation(recorded):
     run(["mail", "mark", "EID", "--read", "--flag"])
     kw = recorded[("mail", "mark_mail")]
@@ -133,6 +234,17 @@ def test_mark_flag_translation(recorded):
     run(["mail", "mark", "EID"])
     kw = recorded[("mail", "mark_mail")]
     assert kw["read"] is None and kw["flagged"] is None
+
+
+def test_mark_positive_flag_wins_over_negation(recorded):
+    # Contradictory input resolves to read/flagged, not last-one-wins.
+    run(["mail", "mark", "EID", "--read", "--unread", "--flag", "--unflag"])
+    kw = recorded[("mail", "mark_mail")]
+    assert kw["read"] is True and kw["flagged"] is True
+
+    run(["mail", "mark", "EID", "--unread", "--read", "--unflag", "--flag"])
+    kw = recorded[("mail", "mark_mail")]
+    assert kw["read"] is True and kw["flagged"] is True
 
 
 def test_rules_toggle_enable_disable(recorded):
@@ -157,17 +269,68 @@ def test_calendar_no_recurrence_by_default(recorded):
     assert recorded[("calendar", "create_event")]["recurrence"] is None
 
 
+@pytest.mark.parametrize("bad_flag", ["--recur-interval", "--recur-occurrences"])
+def test_calendar_recurrence_bounds_are_usage_errors(recorded, bad_flag):
+    # Below Recurrence's ge=1: rejected by the parser, not a pydantic traceback.
+    result = runner.invoke(cli.app, [
+        "calendar", "create", "--subject", "S",
+        "--start", "2026-07-08T10:00", "--end", "2026-07-08T11:00",
+        "--recur-type", "weekly", bad_flag, "0",
+    ])
+    assert result.exit_code == 2
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+
+
+def test_calendar_respond_passes_response_string(recorded):
+    run(["calendar", "respond", "EID", "accept"])
+    kw = recorded[("calendar", "respond_event")]
+    assert kw["response"] == "accept" and kw["send_response"] is True
+
+
+def test_calendar_respond_rejects_bad_choice():
+    result = runner.invoke(cli.app, ["calendar", "respond", "EID", "maybe"])
+    assert result.exit_code != 0
+
+
 def test_folders_list_wraps_in_items(recorded):
-    # list_folders returns a list; the handler wraps it as {count, items}.
+    # list_folders returns a list; the command wraps it as {count, items}.
     rc, out = run(["folders", "list"])
     assert rc == 0
     payload = json.loads(out)
     assert set(payload) == {"count", "items"}
 
 
+def test_no_flags_invert_into_positive_client_kwargs(recorded):
+    # Each --no-* flag maps to the client's positive keyword; check both states.
+    run(["mail", "get", "EID"])
+    assert recorded[("mail", "get_mail")]["include_body"] is True
+    run(["mail", "get", "EID", "--no-body"])
+    assert recorded[("mail", "get_mail")]["include_body"] is False
+
+    run(["calendar", "list"])
+    assert recorded[("calendar", "list_events")]["include_recurrences"] is True
+    run(["calendar", "list", "--no-recurrences"])
+    assert recorded[("calendar", "list_events")]["include_recurrences"] is False
+
+    run(["contacts", "search", "q"])
+    assert recorded[("contacts", "search_contacts")]["include_directory"] is True
+    run(["contacts", "search", "q", "--no-directory"])
+    assert recorded[("contacts", "search_contacts")]["include_directory"] is False
+
+    run(["calendar", "respond", "EID", "accept"])
+    assert recorded[("calendar", "respond_event")]["send_response"] is True
+    run(["calendar", "respond", "EID", "accept", "--no-send"])
+    assert recorded[("calendar", "respond_event")]["send_response"] is False
+
+
 def test_headers_repeatable(recorded):
     run(["mail", "headers", "EID", "--header", "From", "--header", "Date"])
     assert recorded[("mail", "get_mail_headers")]["header_keys"] == ["From", "Date"]
+
+
+def test_headers_omitted_is_none(recorded):
+    run(["mail", "headers", "EID"])
+    assert recorded[("mail", "get_mail_headers")]["header_keys"] is None
 
 
 def test_markdown_flag_selects_markdown(recorded):
@@ -183,7 +346,20 @@ def test_default_output_is_json(recorded):
     json.loads(out)  # parses as plain JSON, no code fence
 
 
-def test_connection_error_exit_code(monkeypatch):
+def test_explicit_json_flag(recorded):
+    rc, out = run(["--json", "account", "whoami"])
+    assert rc == 0
+    json.loads(out)
+
+
+@pytest.mark.parametrize("order", [["--markdown", "--json"], ["--json", "--markdown"]])
+def test_markdown_and_json_are_mutually_exclusive(recorded, order):
+    result = runner.invoke(cli.app, order + ["account", "whoami"])
+    assert result.exit_code == 2
+
+
+def _raise_on_connect(monkeypatch, exc):
+    """Make entering the Outlook connection raise ``exc``."""
     import outlook_cli.connection as connection
 
     class Boom:
@@ -191,11 +367,37 @@ def test_connection_error_exit_code(monkeypatch):
             pass
 
         def __enter__(self):
-            raise connection.OutlookConnectionError("no outlook")
+            raise exc
 
         def __exit__(self, *a):
             return False
 
     monkeypatch.setattr(connection, "OutlookConnection", Boom)
+
+
+def test_connection_error_exit_code(monkeypatch):
+    import outlook_cli.connection as connection
+
+    _raise_on_connect(monkeypatch, connection.OutlookConnectionError("no outlook"))
     rc, _ = run(["account", "whoami"])
     assert rc == 2
+
+
+def test_outlook_error_exit_code(monkeypatch):
+    from outlook_cli.errors import OutlookError
+
+    _raise_on_connect(monkeypatch, OutlookError("item not found"))
+    result = runner.invoke(cli.app, ["account", "whoami"])
+    assert result.exit_code == 1
+
+
+def test_unexpected_error_exit_code(monkeypatch):
+    _raise_on_connect(monkeypatch, RuntimeError("something odd"))
+    result = runner.invoke(cli.app, ["account", "whoami"])
+    assert result.exit_code == 1
+
+
+def test_keyboard_interrupt_exit_code(monkeypatch):
+    _raise_on_connect(monkeypatch, KeyboardInterrupt())
+    result = runner.invoke(cli.app, ["account", "whoami"])
+    assert result.exit_code == 130

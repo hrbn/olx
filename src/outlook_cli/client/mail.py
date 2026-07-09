@@ -19,6 +19,7 @@ from outlook_cli.constants import (
     OL_MAIL_ITEM,
 )
 from outlook_cli.errors import OutlookError, is_disconnect_error
+from outlook_cli.schemas import SearchScope
 from outlook_cli.utils.formatting import from_iso, to_iso, truncate
 from outlook_cli.utils.paths import validate_attachment_path, validate_output_dir
 from outlook_cli.utils.safety import safe_dasl
@@ -85,9 +86,9 @@ def split_search_words(query: str) -> tuple[str, list[str]]:
 
 
 def _search_haystack(item: Any, scope: str) -> str:
-    if scope == "subject":
+    if scope == SearchScope.SUBJECT:
         fields = ("Subject",)
-    elif scope == "from":
+    elif scope == SearchScope.SENDER:
         fields = ("SenderName", "SenderEmailAddress")
     else:  # subject_body
         fields = ("Subject", "Body")
@@ -236,17 +237,17 @@ def search_mails(
     # require the remaining words per item in Python (see
     # split_search_words for why DASL can't do the AND itself).
     remaining: list[str] = []
-    if scope == "dasl":
+    if scope == SearchScope.DASL:
         # Caller is explicitly passing a raw DASL filter; don't mangle it.
         filtered = items.Restrict(query)
     else:
         anchor, remaining = split_search_words(query)
         esc = safe_dasl(anchor)
-        if scope == "subject":
+        if scope == SearchScope.SUBJECT:
             filtered = items.Restrict(
                 f"@SQL=\"urn:schemas:httpmail:subject\" LIKE '%{esc}%'"
             )
-        elif scope == "from":
+        elif scope == SearchScope.SENDER:
             filtered = items.Restrict(
                 f"@SQL=(\"urn:schemas:httpmail:fromemail\" LIKE '%{esc}%' OR "
                 f"\"urn:schemas:httpmail:fromname\" LIKE '%{esc}%' OR "

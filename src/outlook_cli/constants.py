@@ -8,6 +8,8 @@ on a fresh machine.
 
 from __future__ import annotations
 
+from outlook_cli.schemas import Importance
+
 # OlDefaultFolders
 OL_FOLDER_DELETED = 3
 OL_FOLDER_OUTBOX = 4
@@ -53,10 +55,12 @@ OL_IMPORTANCE_LOW = 0
 OL_IMPORTANCE_NORMAL = 1
 OL_IMPORTANCE_HIGH = 2
 
+# Keyed by ``.value`` so the map stays plain-string keyed for the callers
+# that look it up with a lowercased str.
 IMPORTANCE_MAP: dict[str, int] = {
-    "low": OL_IMPORTANCE_LOW,
-    "normal": OL_IMPORTANCE_NORMAL,
-    "high": OL_IMPORTANCE_HIGH,
+    Importance.LOW.value: OL_IMPORTANCE_LOW,
+    Importance.NORMAL.value: OL_IMPORTANCE_NORMAL,
+    Importance.HIGH.value: OL_IMPORTANCE_HIGH,
 }
 
 # OlMailRecipientType

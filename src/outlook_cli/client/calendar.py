@@ -20,15 +20,23 @@ from outlook_cli.constants import (
     OL_TO,
 )
 from outlook_cli.errors import OutlookError
-from outlook_cli.schemas import Recurrence
+from outlook_cli.schemas import MeetingResponse, Recurrence, RecurrenceType
 from outlook_cli.utils.formatting import from_iso, to_iso, truncate
 
 
+# Keyed by ``.value`` so the maps stay plain-string keyed for the callers
+# that look them up with a str.
 _RECURRENCE_TYPE_MAP = {
-    "daily": OL_RECURS_DAILY,
-    "weekly": OL_RECURS_WEEKLY,
-    "monthly": OL_RECURS_MONTHLY,
-    "yearly": OL_RECURS_YEARLY,
+    RecurrenceType.DAILY.value: OL_RECURS_DAILY,
+    RecurrenceType.WEEKLY.value: OL_RECURS_WEEKLY,
+    RecurrenceType.MONTHLY.value: OL_RECURS_MONTHLY,
+    RecurrenceType.YEARLY.value: OL_RECURS_YEARLY,
+}
+
+_MEETING_RESPONSE_MAP = {
+    MeetingResponse.ACCEPT.value: OL_MEETING_ACCEPTED,
+    MeetingResponse.TENTATIVE.value: OL_MEETING_TENTATIVE,
+    MeetingResponse.DECLINE.value: OL_MEETING_DECLINED,
 }
 
 
@@ -211,13 +219,10 @@ def respond_event(
     send_response: bool = True,
 ) -> dict[str, Any]:
     event = get_item_by_id(namespace, entry_id)
-    code = {
-        "accept": OL_MEETING_ACCEPTED,
-        "tentative": OL_MEETING_TENTATIVE,
-        "decline": OL_MEETING_DECLINED,
-    }.get(response.lower())
+    code = _MEETING_RESPONSE_MAP.get(response.lower())
     if code is None:
-        raise OutlookError("response must be one of: 'accept', 'tentative', 'decline'.")
+        allowed = ", ".join(f"'{member.value}'" for member in MeetingResponse)
+        raise OutlookError(f"response must be one of: {allowed}.")
     resp = event.Respond(code, True)
     if send_response and resp is not None:
         resp.Send()
