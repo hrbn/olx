@@ -491,7 +491,7 @@ $ outlook calendar list [OPTIONS]
 * `--start TEXT`: ISO-8601 start (default: now).
 * `--end TEXT`: ISO-8601 end (default: start + 14 days).
 * `--limit INTEGER`: Max events.  [default: 50]
-* `--no-recurrences`: Don&#x27;t expand recurring series.
+* `--no-recurrences`: Don't expand recurring series.
 * `--help`: Show this message and exit.
 
 ### `outlook calendar get`
@@ -533,8 +533,8 @@ $ outlook calendar create [OPTIONS]
 * `--online`: Mark as an online meeting.
 * `--reminder-minutes INTEGER`: Reminder minutes before start.  [default: 15]
 * `--recur-type [daily|weekly|monthly|yearly]`: Recurrence cadence.
-* `--recur-interval INTEGER RANGE`: Every N units.  [default: 1; x&gt;=1]
-* `--recur-occurrences INTEGER RANGE`: End after N occurrences.  [x&gt;=1]
+* `--recur-interval INTEGER RANGE`: Every N units.  [default: 1; x>=1]
+* `--recur-occurrences INTEGER RANGE`: End after N occurrences.  [x>=1]
 * `--recur-end-date TEXT`: ISO-8601 date to end the series.
 * `--help`: Show this message and exit.
 
@@ -596,7 +596,7 @@ $ outlook calendar respond [OPTIONS] ENTRY_ID RESPONSE:{accept|tentative|decline
 
 **Options**:
 
-* `--no-send`: Don&#x27;t send a response to the organizer.
+* `--no-send`: Don't send a response to the organizer.
 * `--help`: Show this message and exit.
 
 ## `outlook contacts`

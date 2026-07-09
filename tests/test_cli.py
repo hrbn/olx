@@ -10,6 +10,7 @@ only runs on Windows.
 from __future__ import annotations
 
 import importlib
+import inspect
 import json
 import sys
 import types
@@ -35,21 +36,29 @@ runner = CliRunner()
 
 @pytest.fixture
 def recorded(monkeypatch):
-    """Replace every public client function with a recorder; fake the connection."""
+    """Replace every public client function with a recorder; fake the connection.
+
+    The recorder re-binds the *real* function's signature before recording,
+    so a misspelled keyword in cli.py fails here rather than only against
+    live COM on Windows. Without that check a bare ``**kwargs`` recorder
+    accepts any keyword name at all.
+    """
     calls: dict[tuple[str, str], dict] = {}
 
-    def make(mod_name, fn_name):
-        def rec(outlook, ns, **kwargs):
+    def make_recorder(mod_name, fn_name, signature):
+        def record_call(outlook, ns, **kwargs):
+            signature.bind(outlook, ns, **kwargs)
             calls[(mod_name, fn_name)] = kwargs
             return {"_called": f"{mod_name}.{fn_name}", **kwargs}
-        return rec
+        return record_call
 
     for mod_name in CLIENT_MODULES:
         mod = importlib.import_module(f"outlook_cli.client.{mod_name}")
         for attr in dir(mod):
             obj = getattr(mod, attr)
             if callable(obj) and not attr.startswith("_") and getattr(obj, "__module__", None) == mod.__name__:
-                monkeypatch.setattr(mod, attr, make(mod_name, attr))
+                recorder = make_recorder(mod_name, attr, inspect.signature(obj))
+                monkeypatch.setattr(mod, attr, recorder)
 
     class FakeConn:
         def __init__(self, *a, **k):
@@ -77,15 +86,94 @@ def test_help_exits_zero():
     assert "mail" in result.stdout
 
 
-def test_bare_invocation_errors_with_help():
+def test_bare_invocation_errors_with_usage_on_stderr():
+    # Usage on stderr with exit 2, as argparse did; only explicit --help
+    # prints to stdout and exits 0.
     result = runner.invoke(cli.app, [])
     assert result.exit_code == 2
-    assert "Usage" in result.stdout
+    assert "Usage" in result.stderr
+    assert result.stdout == ""
 
 
 def test_unknown_group_errors():
     result = runner.invoke(cli.app, ["nope"])
     assert result.exit_code != 0
+
+
+# Every command, with the minimum arguments it accepts, and the client
+# function it must reach. Paired with the signature-checking recorder this
+# catches a misspelled keyword in any command, not just the ones with
+# behavioural assertions below.
+COMMAND_DISPATCH = [
+    (["mail", "list"], "mail", "list_mails"),
+    (["mail", "search", "q"], "mail", "search_mails"),
+    (["mail", "get", "EID"], "mail", "get_mail"),
+    (["mail", "headers", "EID"], "mail", "get_mail_headers"),
+    (["mail", "send", "--to", "a@b.com"], "mail", "send_mail"),
+    (["mail", "reply", "EID", "--body", "hi"], "mail", "reply_mail"),
+    (["mail", "forward", "EID", "--to", "a@b.com"], "mail", "forward_mail"),
+    (["mail", "move", "EID", "Archive"], "mail", "move_mail"),
+    (["mail", "delete", "EID"], "mail", "delete_mail"),
+    (["mail", "mark", "EID", "--read"], "mail", "mark_mail"),
+    (["mail", "attachments", "list", "EID"], "mail", "list_attachments"),
+    (["mail", "attachments", "save", "EID", "C:/out"], "mail", "save_attachments"),
+    (["mail", "drafts", "edit", "EID", "--subject", "S"], "mail", "edit_draft"),
+    (["mail", "drafts", "send", "EID"], "mail", "send_draft"),
+    (["folders", "list"], "folders", "list_folders"),
+    (["folders", "create", "New"], "folders", "create_folder"),
+    (["calendar", "list"], "calendar", "list_events"),
+    (["calendar", "get", "EID"], "calendar", "get_event"),
+    (
+        ["calendar", "create", "--subject", "S",
+         "--start", "2026-07-08T10:00", "--end", "2026-07-08T11:00"],
+        "calendar", "create_event",
+    ),
+    (["calendar", "update", "EID", "--subject", "S"], "calendar", "update_event"),
+    (["calendar", "delete", "EID"], "calendar", "delete_event"),
+    (["calendar", "respond", "EID", "accept"], "calendar", "respond_event"),
+    (["contacts", "list"], "contacts", "list_contacts"),
+    (["contacts", "search", "q"], "contacts", "search_contacts"),
+    (["contacts", "get", "EID"], "contacts", "get_contact"),
+    (["contacts", "resolve", "Quinn"], "contacts", "resolve_name"),
+    (["tasks", "list"], "tasks", "list_tasks"),
+    (["tasks", "create", "--subject", "S"], "tasks", "create_task"),
+    (["tasks", "complete", "EID"], "tasks", "complete_task"),
+    (["categories", "list"], "categories", "list_categories"),
+    (["categories", "set", "EID", "Red"], "categories", "set_category"),
+    (["rules", "list"], "rules", "list_rules"),
+    (["rules", "toggle", "My Rule"], "rules", "toggle_rule"),
+    (["account", "whoami"], "account", "whoami"),
+    (["account", "ooo"], "account", "get_out_of_office"),
+]
+
+
+@pytest.mark.parametrize(
+    "argv,module,function", COMMAND_DISPATCH, ids=lambda v: " ".join(v) if isinstance(v, list) else None
+)
+def test_every_command_dispatches_with_valid_kwargs(recorded, argv, module, function):
+    result = runner.invoke(cli.app, argv)
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert (module, function) in recorded
+
+
+def test_command_dispatch_table_covers_every_command():
+    """Guard: a new command added to cli.py must gain a COMMAND_DISPATCH entry."""
+    def walk(typer_app, prefix):
+        for command in typer_app.registered_commands:
+            yield tuple(prefix + [command.name])
+        for group in typer_app.registered_groups:
+            yield from walk(group.typer_instance, prefix + [group.name])
+
+    registered = set(walk(cli.app, []))
+    assert registered, "no commands discovered — the walk is broken"
+
+    invocations = [tuple(argv) for argv, _, _ in COMMAND_DISPATCH]
+    missing = {
+        command
+        for command in registered
+        if not any(argv[: len(command)] == command for argv in invocations)
+    }
+    assert not missing, f"commands with no dispatch test: {sorted(missing)}"
 
 
 def test_mail_list_defaults(recorded):

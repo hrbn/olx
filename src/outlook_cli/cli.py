@@ -23,42 +23,29 @@ cannot clear a recipient list — only replace it.
 
 from __future__ import annotations
 
-from enum import Enum
+from contextvars import ContextVar
 from typing import Annotated, Any, Callable, Optional
 
 import typer
 
-from outlook_cli.schemas import ResponseFormat
+from outlook_cli.schemas import (
+    Importance,
+    MeetingResponse,
+    RecurrenceType,
+    ResponseFormat,
+    SearchScope,
+)
 from outlook_cli.utils.formatting import format_response
 
-# Set by the root callback before any command body runs.
-_output_format = ResponseFormat.JSON
-
-
-class Importance(str, Enum):
-    LOW = "low"
-    NORMAL = "normal"
-    HIGH = "high"
-
-
-class SearchScope(str, Enum):
-    SUBJECT_BODY = "subject_body"
-    SUBJECT = "subject"
-    SENDER = "from"
-    DASL = "dasl"
-
-
-class RecurrenceType(str, Enum):
-    DAILY = "daily"
-    WEEKLY = "weekly"
-    MONTHLY = "monthly"
-    YEARLY = "yearly"
-
-
-class MeetingResponse(str, Enum):
-    ACCEPT = "accept"
-    TENTATIVE = "tentative"
-    DECLINE = "decline"
+# Set by the root callback before any command body runs. A ContextVar rather
+# than a plain global so two concurrent app() invocations in one process (a
+# server embedding the CLI, parallel tests) cannot flip each other's format.
+# Typer's own ctx.obj would mean threading typer.Context through all ~30
+# command signatures, since typer 0.26 vendors click and exposes no public
+# get_current_context.
+_output_format: ContextVar[ResponseFormat] = ContextVar(
+    "_output_format", default=ResponseFormat.JSON
+)
 
 
 # An operation takes the live COM handles and returns the raw payload
@@ -87,24 +74,35 @@ def _execute(operation: Operation) -> None:
         typer.echo(f"Error: {format_com_error(exc)}", err=True)
         raise typer.Exit(1) from exc
 
-    typer.echo(format_response(result, _output_format))
+    typer.echo(format_response(result, _output_format.get()))
 
 
-app = typer.Typer(
+def _command_group(help_text: str, name: str | None = None) -> typer.Typer:
+    """Build a command group.
+
+    ``rich_markup_mode=None`` keeps ``--help`` from pulling in rich,
+    markdown-it and pygments, which roughly doubles help latency for no
+    gain on a script-oriented CLI.
+    """
+    return typer.Typer(
+        name=name, help=help_text, no_args_is_help=True, rich_markup_mode=None
+    )
+
+
+app = _command_group(
+    "Command-line control of classic Microsoft Outlook (Windows, via COM).",
     name="outlook",
-    help="Command-line control of classic Microsoft Outlook (Windows, via COM).",
-    no_args_is_help=True,
 )
-mail_app = typer.Typer(help="Read, search and send mail.", no_args_is_help=True)
-attachments_app = typer.Typer(help="List or save mail attachments.", no_args_is_help=True)
-drafts_app = typer.Typer(help="Edit or send saved drafts.", no_args_is_help=True)
-folders_app = typer.Typer(help="List and create mail folders.", no_args_is_help=True)
-calendar_app = typer.Typer(help="Manage calendar events / meetings.", no_args_is_help=True)
-contacts_app = typer.Typer(help="List, search and resolve contacts.", no_args_is_help=True)
-tasks_app = typer.Typer(help="Manage tasks / to-dos.", no_args_is_help=True)
-categories_app = typer.Typer(help="List categories, set them on items.", no_args_is_help=True)
-rules_app = typer.Typer(help="List and toggle mail rules.", no_args_is_help=True)
-account_app = typer.Typer(help="Account / mailbox info.", no_args_is_help=True)
+mail_app = _command_group("Read, search and send mail.")
+attachments_app = _command_group("List or save mail attachments.")
+drafts_app = _command_group("Edit or send saved drafts.")
+folders_app = _command_group("List and create mail folders.")
+calendar_app = _command_group("Manage calendar events / meetings.")
+contacts_app = _command_group("List, search and resolve contacts.")
+tasks_app = _command_group("Manage tasks / to-dos.")
+categories_app = _command_group("List categories, set them on items.")
+rules_app = _command_group("List and toggle mail rules.")
+account_app = _command_group("Account / mailbox info.")
 
 mail_app.add_typer(attachments_app, name="attachments")
 mail_app.add_typer(drafts_app, name="drafts")
@@ -133,8 +131,7 @@ def select_output_format(
     if markdown and json_output:
         raise typer.BadParameter("--markdown and --json are mutually exclusive.")
 
-    global _output_format
-    _output_format = ResponseFormat.MARKDOWN if markdown else ResponseFormat.JSON
+    _output_format.set(ResponseFormat.MARKDOWN if markdown else ResponseFormat.JSON)
 
 
 # --------------------------------------------------------------------------
@@ -568,7 +565,7 @@ def calendar_create(
         # mean Recurrence's own ge=1 constraints should never fire here.
         recurrence = (
             Recurrence(
-                type=recur_type.value,
+                type=recur_type,
                 interval=recur_interval,
                 occurrences=recur_occurrences,
                 end_date=recur_end_date,
