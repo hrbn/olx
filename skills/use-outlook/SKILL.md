@@ -1,133 +1,390 @@
 ---
 name: use-outlook
-description: Guidance for driving classic Microsoft Outlook on Windows from the command line via the `outlook` CLI (outlook-cli). Use when the user wants to list, search, read, send, reply to, forward, move, delete, mark, or download attachments from mail; list or create folders; list, create, update, delete, or respond to calendar events/meetings; list, search, or resolve contacts; manage tasks; set categories; toggle mail rules; check out-of-office status; or inspect the bound Outlook account — via the `outlook` command, `outlook-cli`, or "the outlook CLI". Also use when troubleshooting `outlook` exit codes, COM errors, or EntryID-based arguments.
+description: Use the `outlook` CLI (`outlook-cli`) to automate classic Microsoft Outlook on Windows. Use this skill when the user wants to list, search, read, send, reply to, forward, move, delete, flag, or download mail attachments; manage folders, calendar events, contacts, tasks, categories, or rules; check out-of-office status; inspect the connected Outlook account; or troubleshoot `outlook` commands, COM errors, exit codes, or EntryID issues.
 ---
 
 # Using outlook-cli
 
-`outlook` is a CLI that drives the classic (desktop) Microsoft Outlook application on Windows through COM automation. It requires Windows with classic Outlook installed and a configured Outlook/MAPI profile — it does not work with the new Outlook app, Outlook.com, or Microsoft Graph, and mail/calendar operations cannot run on macOS or Linux (the CLI's `--help` can still be inspected anywhere; COM is imported lazily).
+`outlook` is a command line interface for automating the classic Microsoft Outlook desktop application on Windows through COM automation.
 
-The tool auto-attaches to a running Outlook instance and will try to launch it if not already running.
+Requirements:
 
-## Core facts to know before running any command
+- Windows with **classic Outlook** installed and configured.
+- A working Outlook profile.
 
-- **Output is JSON by default**, for scripting. Pass `--markdown` right after `outlook` for human-readable rendering: `outlook --markdown mail list`. `--json` forces JSON explicitly (rarely needed since it's already the default).
-- **Global form**: `outlook [--markdown | --json] <group> <command> [args...]`. Groups: `mail`, `folders`, `calendar`, `contacts`, `tasks`, `categories`, `rules`, `account`.
-- **Almost every item-specific command takes an `entry_id` positional argument** — Outlook's EntryID string for that mail/event/contact/task. Get an EntryID from a `list`, `search`, or `get` call first; it is not something you construct or guess.
-- **Exit codes**: `0` success, `1` a command or COM operation failed (e.g. bad EntryID, Outlook rejected the request), `2` the CLI could not connect to Outlook at all (Outlook not running/not launchable, no profile). On exit `2`, tell the user to open classic Outlook manually and retry — don't keep retrying the same command yourself.
-- **Dates** are ISO-8601 local datetimes, e.g. `2026-07-07T14:30:00` (date-only `2026-07-07` is accepted where a command only needs a date).
-- **Attachment paths** are resolved relative to the current working directory unless absolute.
-- Every command supports `-h`/`--help` for its exact flags — trust that over guessing a flag name.
-- `--limit` on list/search commands is capped at 1-100; pick a small limit for exploratory calls before widening.
+It does **not** work with:
 
-## Command groups at a glance
+- New Outlook
+- Outlook.com
+- Microsoft Graph
+- Linux
+- macOS
 
-| group | commands |
-|---|---|
-| `mail` | list, search, get, headers, send, reply, forward, move, delete, mark, drafts edit, drafts send, attachments list, attachments save |
-| `folders` | list, create |
-| `calendar` | list, get, create, update, delete, respond |
-| `contacts` | list, search, get, resolve |
-| `tasks` | list, create, complete |
-| `categories` | list, set |
-| `rules` | list, toggle |
-| `account` | whoami, ooo |
+The CLI automatically attaches to a running Outlook instance and attempts to launch Outlook if it is not already running.
 
-For the full flag-by-flag reference (every argument, default, and choice for every command), read `references/full-command-reference.md`. Use the examples below for the common cases; drop into the full reference for anything not covered here or when a flag's exact name/default matters.
+## Verify you're using the correct `outlook` command
+
+Always start here. This command never connects to Outlook.
+
+```bash
+outlook --version
+```
+
+The output must include the repository URL:
+
+```text
+outlook 0.4.0
+https://github.com/hrbn/outlook-cli
+```
+
+Interpret the result as follows:
+
+- **Repository URL present:** you're using the correct CLI.
+- **No repository URL (or `--version` behaves differently):** another executable named `outlook` is earlier on your `PATH`. Do **not** run additional `outlook` commands. Use the direct-run method below instead.
+- **Command not found:** install the CLI or use the direct-run method.
+
+## Direct-run (no installation)
+
+These commands execute the CLI directly from GitHub and bypass any conflicting `outlook` executable on your `PATH`.
+
+The `--from` / `--spec` option is required because the package is named `outlook-cli` while the executable is named `outlook`.
+
+```bash
+uvx --from git+https://github.com/hrbn/outlook-cli outlook account whoami
+
+pipx run --spec git+https://github.com/hrbn/outlook-cli outlook account whoami
+```
+
+Replace `account whoami` with any command.
+
+These methods preserve clean JSON on stdout while sending progress information to stderr. Because the package is resolved on every invocation, install the CLI if you'll use it repeatedly.
+
+## Installation
+
+Install with `uv` (preferred):
+
+```bash
+uv tool install git+https://github.com/hrbn/outlook-cli
+```
+
+Or with `pipx`:
+
+```bash
+pipx install git+https://github.com/hrbn/outlook-cli
+```
+
+Without `uv` or `pipx`, install into a virtual environment:
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install git+https://github.com/hrbn/outlook-cli
+```
+
+When installed in a virtual environment:
+
+- `outlook` is available only while the environment is activated.
+- For scripts or scheduled tasks, call `.venv\Scripts\outlook.exe` directly instead of activating the environment.
+- Using the executable directly also avoids `PATH` conflicts.
+
+Activation commands vary by shell:
+
+- PowerShell: `.venv\Scripts\Activate.ps1`
+- Git Bash / WSL: `source .venv/Scripts/activate`
+
+## Core behavior
+
+Before issuing commands, keep these points in mind:
+
+- Output is **JSON by default**.
+- Use `--markdown` immediately after `outlook` for human-readable output.
+- `--json` explicitly requests JSON, although it is already the default.
+
+General syntax:
+
+```text
+outlook [--markdown | --json] <group> <command> [options]
+```
+
+Command groups:
+
+- `mail`
+- `folders`
+- `calendar`
+- `contacts`
+- `tasks`
+- `categories`
+- `rules`
+- `account`
+
+`outlook --version` is the only command that never contacts Outlook.
+
+### Entry IDs
+
+Most commands that operate on an existing Outlook item require an `entry_id`.
+
+An EntryID is Outlook's unique identifier for an item. Obtain it from a previous `list`, `search`, or `get` command. Never attempt to construct or guess one.
+
+### Exit codes
+
+| Code  | Meaning                                                  |
+| ----- | -------------------------------------------------------- |
+| `0`   | Success                                                  |
+| `1`   | Command or Outlook operation failed                      |
+| `2`   | Invalid command line **or** failed to connect to Outlook |
+| `130` | Interrupted                                              |
+
+Exit code `2` has two possible causes:
+
+**Command-line error**
+
+Examples:
+
+```text
+Error: No such option: --bogus
+Usage: outlook ...
+```
+
+Correct the command and retry.
+
+**Connection failure**
+
+Example:
+
+```text
+Could not connect to Outlook.
+```
+
+Have the user open classic Outlook manually before retrying.
+
+### Additional behavior
+
+- Dates use ISO-8601 local time, for example `2026-07-07T14:30:00`.
+- Date-only values such as `2026-07-07` are accepted where appropriate.
+- Attachment paths are resolved relative to the current working directory unless absolute.
+- Every command supports `-h` / `--help`.
+- `--limit` accepts values from `1` through `100`. Use smaller values when exploring.
+
+## Command groups
+
+| Group        | Commands                                                                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `mail`       | list, search, get, headers, send, reply, forward, move, delete, mark, drafts edit, drafts send, attachments list, attachments save |
+| `folders`    | list, create                                                                                                                       |
+| `calendar`   | list, get, create, update, delete, respond                                                                                         |
+| `contacts`   | list, search, get, resolve                                                                                                         |
+| `tasks`      | list, create, complete                                                                                                             |
+| `categories` | list, set                                                                                                                          |
+| `rules`      | list, toggle                                                                                                                       |
+| `account`    | whoami, ooo                                                                                                                        |
+
+For complete flag documentation, see `references/full-command-reference.md`.
 
 ## Common workflows
 
-**Read recent unread mail:**
+### List unread mail
+
 ```bash
 outlook mail list --folder inbox --unread-only --limit 25
 ```
 
-**Search then read one message:**
+### Search and read a message
+
 ```bash
 outlook mail search "quarterly planning" --folder inbox --scope subject_body
 outlook mail get ENTRY_ID
 ```
-`--scope` is one of `subject_body` (default), `subject`, `from`, or `dasl` (raw DASL filter query). Use `mail get ENTRY_ID --no-body` to skip fetching the body when you only need metadata/attachment list, or `--html` to also get the raw HTML body.
 
-**Send mail:**
+Available search scopes:
+
+- `subject_body` (default)
+- `subject`
+- `from`
+- `dasl`
+
+Useful options:
+
 ```bash
-outlook mail send --to person@example.com --subject "Hello" --body "Hi from outlook-cli"
+outlook mail get ENTRY_ID --no-body
+outlook mail get ENTRY_ID --html
 ```
-Add `--cc`, `--bcc`, `--attach`, `--importance {low,normal,high}`, or `--html` (treat body as HTML) as needed. Pass `--save-only` to save to Drafts instead of sending. Options that take several values are repeated once per value: `--to a@b.com --to c@d.com`, `--attach path1 --attach path2`.
 
-**Reply / forward:**
+### Send mail
+
+```bash
+outlook mail send \
+  --to person@example.com \
+  --subject "Hello" \
+  --body "Hi from outlook-cli"
+```
+
+Additional options include:
+
+- `--cc`
+- `--bcc`
+- `--attach`
+- `--importance {low,normal,high}`
+- `--html`
+- `--save-only`
+
+Repeat multi-value options:
+
+```bash
+--to a@example.com --to b@example.com
+--attach file1 --attach file2
+```
+
+### Reply or forward
+
 ```bash
 outlook mail reply ENTRY_ID --body "Reply text" --reply-all
-outlook mail forward ENTRY_ID --to person@example.com --body "FYI"
+
+outlook mail forward ENTRY_ID \
+  --to person@example.com \
+  --body "FYI"
 ```
 
-**Edit and send a draft:**
+### Edit and send drafts
+
 ```bash
-outlook mail drafts edit ENTRY_ID --subject "Revised subject" --body "Updated text"
+outlook mail drafts edit ENTRY_ID \
+  --subject "Revised subject" \
+  --body "Updated text"
+
 outlook mail drafts send ENTRY_ID
 ```
-`drafts edit` only changes the fields you pass; everything else on the draft is left alone.
 
-**Move, delete, mark:**
+Only specified fields are modified.
+
+### Move, delete, and flag mail
+
 ```bash
-outlook mail move ENTRY_ID "Archive"
+outlook mail move ENTRY_ID Archive
+
 outlook mail delete ENTRY_ID
+
 outlook mail mark ENTRY_ID --read --flag
 ```
-`delete` moves the mail to Deleted Items, it does not permanently purge it.
 
-**Attachments:**
+`delete` moves the message to **Deleted Items** rather than permanently removing it.
+
+### Attachments
+
 ```bash
 outlook mail attachments list ENTRY_ID
+
 outlook mail attachments save ENTRY_ID ./attachments --index 1
 ```
-Omit `--index` on `save` to save every attachment.
 
-**Folders:**
+Omit `--index` to save every attachment.
+
+### Folders
+
 ```bash
 outlook folders list --max-depth 4
-outlook folders create "Project X" --parent "Inbox"
+
+outlook folders create "Project X" --parent Inbox
 ```
 
-**Calendar:**
+### Calendar
+
 ```bash
-outlook calendar list --start 2026-07-07 --end 2026-07-14 --limit 20
-outlook calendar create --subject "Planning" --start 2026-07-07T14:00:00 --end 2026-07-07T14:30:00 --attendees person@example.com --online
+outlook calendar list \
+  --start 2026-07-07 \
+  --end 2026-07-14 \
+  --limit 20
+
+outlook calendar create \
+  --subject "Planning" \
+  --start 2026-07-07T14:00:00 \
+  --end 2026-07-07T14:30:00 \
+  --attendees person@example.com \
+  --online
+
 outlook calendar respond ENTRY_ID accept
 ```
-Passing `--attendees` on `create` makes it a meeting invite instead of a plain appointment. `respond` takes `accept`, `tentative`, or `decline`; add `--no-send` to update your own calendar without notifying the organizer.
 
-**Contacts:**
+Notes:
+
+- Supplying `--attendees` creates a meeting invitation instead of a personal appointment.
+- `respond` accepts `accept`, `tentative`, or `decline`.
+- Use `--no-send` to update only your own calendar.
+
+### Contacts
+
 ```bash
 outlook contacts search "Jane Doe"
+
 outlook contacts resolve "Jane Doe"
 ```
-`search` looks at local contacts and (unless `--no-directory`) the org's Global Address List. `resolve` is the quick path from a display name to a plain SMTP address.
 
-**Tasks:**
+`search` checks local contacts and, unless `--no-directory` is specified, the Global Address List.
+
+`resolve` converts a display name into an SMTP address.
+
+### Tasks
+
 ```bash
 outlook tasks list --include-completed
-outlook tasks create --subject "Follow up" --due-date 2026-07-15
+
+outlook tasks create \
+  --subject "Follow up" \
+  --due-date 2026-07-15
+
 outlook tasks complete ENTRY_ID
 ```
 
-**Categories and rules:**
+### Categories and rules
+
 ```bash
 outlook categories list
+
 outlook categories set ENTRY_ID "Red Category,Follow Up"
+
 outlook rules list
+
 outlook rules toggle "Move newsletters" --disable
 ```
 
-**Account / diagnostics:**
+### Account information
+
 ```bash
 outlook account whoami
+
 outlook account ooo
 ```
-Run `account whoami` first when troubleshooting: it confirms which mailbox is bound and what accounts/local time Outlook sees.
+
+`account whoami` is the best first step when troubleshooting because it confirms the connected mailbox and Outlook's current environment.
 
 ## Troubleshooting
 
-- Exit code `2` (can't connect): classic Outlook isn't running or couldn't be launched, or there's no usable MAPI profile. Have the user open Outlook manually, then retry.
-- Exit code `1` with a COM error message: usually a bad/stale `entry_id` (the item was moved/deleted since you fetched it — re-run `list`/`search` to get a fresh one), a rejected operation (e.g. replying to a meeting request the wrong way), or a transient COM disconnect (Outlook was closed mid-call) — retry once after confirming Outlook is still open.
-- If a flag seems to do nothing, double check its exact name with `outlook <group> <command> -h` — flags are not fuzzy-matched.
+### Exit code 2
+
+Outlook could not be reached.
+
+Possible causes:
+
+- Classic Outlook is not running.
+- Outlook could not be launched.
+- No usable MAPI profile exists.
+
+Open Outlook manually, then retry.
+
+### Exit code 1 with a COM error
+
+Common causes include:
+
+- A stale or invalid EntryID.
+- The item was moved or deleted.
+- Outlook rejected the requested operation.
+- Outlook closed during the command.
+
+If necessary, rerun `list` or `search` to obtain a fresh EntryID.
+
+### A flag appears to be ignored
+
+Run the built-in help for the command instead of guessing option names:
+
+```bash
+outlook <group> <command> --help
+```

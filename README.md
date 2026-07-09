@@ -1,136 +1,236 @@
 # outlook-cli
 
-Command-line control of classic Microsoft Outlook on Windows through COM Interop.
+Command line control of classic Microsoft Outlook on Windows through COM automation.
 
-`outlook-cli` wraps the local Outlook desktop app in single-shot CLI commands for mail, folders, calendar events, contacts, tasks, categories, rules, out-of-office status, and account information. Output is JSON by default for scripts, with an optional Markdown renderer for human-readable results.
+`outlook-cli` exposes Outlook as a collection of CLI commands for mail, calendars, contacts, tasks, folders, rules, categories, and account settings. Commands return JSON by default for scripting, with optional Markdown output for interactive use.
 
-## Features
+## Capabilities
 
-- List, search, read, send, reply to, forward, move, delete, mark, and download attachments from mail.
-- List and create Outlook folders.
-- List, create, update, delete, and respond to calendar events and meetings.
-- List, search, fetch, and resolve contacts.
-- List, create, and complete tasks.
-- List or set categories, list or toggle mail rules, read out-of-office status, and inspect the current account.
-- Auto-attaches to classic Outlook, launching it when possible if it is not already running.
+| Area | Supported operations |
+|------|----------------------|
+| **Mail** | List, search, read, send, reply, forward, move, delete, mark, edit drafts, send drafts, list attachments, save attachments |
+| **Calendar** | List, view, create, update, delete, and respond to meetings |
+| **Contacts** | List, search, retrieve, and resolve contacts or directory entries |
+| **Tasks** | List, create, and complete tasks |
+| **Folders** | List and create folders |
+| **Categories** | List and assign categories |
+| **Rules** | List and enable or disable mail rules |
+| **Account** | Show mailbox information and out-of-office status |
+
+Additional features:
+
+- JSON output by default, with optional Markdown rendering.
+- Automatically connects to classic Outlook and launches it when possible.
+- Suitable for both scripting and interactive use.
 
 ## Requirements
 
-- Python 3.10 or newer.
 - Windows with classic Microsoft Outlook installed and configured.
-- A working Outlook/MAPI profile for the mailbox you want to control.
-- `pywin32`, installed automatically on Windows by the package metadata.
+- A working Outlook/MAPI profile.
+- Python 3.10 or later.
+- `pywin32` (installed automatically on Windows).
 
-This tool uses Outlook COM automation, so operational commands must run on Windows with classic Outlook. The CLI help can be inspected on other platforms because COM modules are imported lazily.
+Because `outlook-cli` uses Outlook COM automation, operational commands must run on Windows with classic Outlook.
 
 ## Installation
 
-Install from GitHub:
+### uv (recommended)
 
 ```bash
 uv tool install git+https://github.com/hrbn/outlook-cli
 ```
 
-For development, install the project and test dependency into a local `uv` environment:
+### pipx
+
+```bash
+pipx install git+https://github.com/hrbn/outlook-cli
+```
+
+### Virtual environment
+
+If you are not using `uv` or `pipx`:
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install git+https://github.com/hrbn/outlook-cli
+```
+
+Activation commands:
+
+PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Git Bash or WSL:
+
+```bash
+source .venv/Scripts/activate
+```
+
+Without activating the environment:
+
+```bash
+.venv\Scripts\outlook.exe --version
+```
+
+### Run without installing
+
+Run directly with `uvx` or `pipx run`:
+
+```bash
+uvx --from git+https://github.com/hrbn/outlook-cli outlook account whoami
+pipx run --spec git+https://github.com/hrbn/outlook-cli outlook account whoami
+```
+
+This is useful for occasional use or when another executable named `outlook` is already on your `PATH`. For regular use, install the package instead.
+
+## Agent skill
+
+`outlook-cli` includes an agent skill that teaches AI coding agents how to use the CLI. Install it with:
+
+```bash
+npx skills add https://github.com/hrbn/outlook-cli
+```
+
+By default, the skill is installed into the current project. Use `-g` to install it globally or `-a` to install it for specific agents.
+
+Examples:
+
+```bash
+# Install globally
+npx skills add -g https://github.com/hrbn/outlook-cli
+
+# Install only for Codex
+npx skills add -a codex https://github.com/hrbn/outlook-cli
+
+# Install only for Claude Code
+npx skills add -a claude-code https://github.com/hrbn/outlook-cli
+```
+
+### Development install
 
 ```bash
 uv sync --extra dev
+uv run outlook --help
 ```
 
-You can also run the CLI from the checkout without installing the script globally:
+Or:
 
 ```bash
-uv run outlook --help
+pip install -e ".[dev]"
+outlook --help
 ```
 
 ## Usage
 
-Show top-level help:
+Show help:
 
 ```bash
 outlook --help
 ```
 
-JSON is the default output format:
+Show version information:
+
+```bash
+outlook --version
+```
+
+Commands return JSON by default:
 
 ```bash
 outlook mail list --folder inbox --limit 10
 ```
 
-Use `--markdown` for a human-readable rendering:
+Render output as Markdown:
 
 ```bash
 outlook --markdown calendar list --start 2026-07-07 --end 2026-07-14
 ```
 
-### Commands
+### Command groups
 
-```
+```text
 outlook <group> <command>
 ```
 
-| group | commands |
+| Group | Commands |
 |------|----------|
-| mail | list, search, get, headers, send, reply, forward, move, delete, mark, drafts edit, drafts send, attachments list, attachments save |
-| folders | list, create |
-| calendar | list, get, create, update, delete, respond |
-| contacts | list, search, get, resolve |
-| tasks | list, create, complete |
-| categories | list, set |
-| rules | list, toggle |
-| account | whoami, ooo |
+| `mail` | list, search, get, headers, send, reply, forward, move, delete, mark, drafts edit, drafts send, attachments list, attachments save |
+| `folders` | list, create |
+| `calendar` | list, get, create, update, delete, respond |
+| `contacts` | list, search, get, resolve |
+| `tasks` | list, create, complete |
+| `categories` | list, set |
+| `rules` | list, toggle |
+| `account` | whoami, ooo |
 
-Full usage for each command can be accessed with `--help` or [here](./docs/commands.md)
+See `outlook <group> <command> --help` or [docs/commands.md](./docs/commands.md) for complete documentation.
 
-### Examples
+## Examples
 
-List unread mail from the inbox:
+List unread mail:
 
 ```bash
 outlook mail list --folder inbox --unread-only --limit 25
 ```
 
-Search mail by subject and body:
+Search mail:
 
 ```bash
 outlook mail search "quarterly planning" --folder inbox --scope subject_body
 ```
 
-Fetch one message without the body:
+Fetch a message without the body:
 
 ```bash
 outlook mail get ENTRY_ID --no-body
 ```
 
-Save all attachments from a message:
+Save all attachments:
 
 ```bash
 outlook mail attachments save ENTRY_ID ./attachments
 ```
 
-Compose and send a message:
+Send a message:
 
 ```bash
-outlook mail send --to person@example.com --subject "Hello" --body "Hi from outlook-cli"
+outlook mail send \
+  --to person@example.com \
+  --subject "Hello" \
+  --body "Hi from outlook-cli"
 ```
 
-Save a draft instead of sending:
+Save a draft:
 
 ```bash
-outlook mail send --to person@example.com --subject "Draft" --body "Not sent yet" --save-only
+outlook mail send \
+  --to person@example.com \
+  --subject "Draft" \
+  --body "Not sent yet" \
+  --save-only
 ```
 
-Revise a saved draft, then send it:
+Edit and send a draft:
 
 ```bash
-outlook mail drafts edit ENTRY_ID --subject "Revised subject" --body "Updated text"
+outlook mail drafts edit ENTRY_ID \
+  --subject "Revised subject" \
+  --body "Updated text"
+
 outlook mail drafts send ENTRY_ID
 ```
 
-List upcoming calendar events:
+List upcoming events:
 
 ```bash
-outlook calendar list --start 2026-07-07 --end 2026-07-14 --limit 20
+outlook calendar list \
+  --start 2026-07-07 \
+  --end 2026-07-14 \
+  --limit 20
 ```
 
 Create a meeting:
@@ -143,19 +243,19 @@ outlook calendar create \
   --attendees person@example.com
 ```
 
-Resolve a contact or directory entry:
+Resolve a contact:
 
 ```bash
 outlook contacts resolve "Jane Doe"
 ```
 
-Check the active mailbox:
+Show the active mailbox:
 
 ```bash
 outlook account whoami
 ```
 
-Check out-of-office status:
+Show out-of-office status:
 
 ```bash
 outlook account ooo
@@ -181,16 +281,15 @@ Run the CLI from source:
 uv run outlook --help
 ```
 
-The package entry point is `outlook_cli.cli:main`. Client modules under `src/outlook_cli/client/` are organized by Outlook domain, while `src/outlook_cli/connection.py` owns COM initialization, Outlook attachment, and shutdown.
-
 ## Notes
 
-- Exit code `2` means the CLI could not connect to Outlook.
-- Exit code `1` means a command or COM operation failed.
-- If Outlook does not auto-launch, open classic Outlook manually and retry the command.
-- Date and time arguments use ISO-8601-style local datetimes, for example `2026-07-07T14:30:00`.
-- Attachment paths are resolved from the current working directory when relative paths are provided.
+- Exit code `1` indicates a command or Outlook operation failed.
+- Exit code `2` indicates an invalid command line or a failure to connect to Outlook. See `stderr` for details.
+- Exit code `130` indicates the command was interrupted.
+- If Outlook cannot be launched automatically, start classic Outlook manually and retry.
+- Date and time arguments use local ISO 8601 format, for example `2026-07-07T14:30:00`.
+- Relative attachment paths are resolved from the current working directory.
 
 ## License
 
-`outlook-cli` is licensed under the MIT license. See [LICENSE](LICENSE) for details.
+Licensed under the MIT License. See [LICENSE](LICENSE).
