@@ -1,6 +1,6 @@
 ---
 name: use-outlook
-description: Use the `outlook` CLI (`outlook-cli`) to automate classic Microsoft Outlook on Windows. Use this skill when the user wants to list, search, read, send, reply to, forward, move, delete, flag, or download mail attachments; manage folders, calendar events, contacts, tasks, categories, or rules; check out-of-office status; inspect the connected Outlook account; or troubleshoot `outlook` commands, COM errors, exit codes, or EntryID issues.
+description: Use the `outlook` CLI (`outlook-cli`) to automate classic Microsoft Outlook on Windows. Use this skill when the user wants to list, search, read, send, reply to, forward, move, delete, flag, or download mail attachments; fetch a conversation thread; manage folders (including rename/move/delete/empty), calendar events (including free/busy lookups), contacts, tasks (including get/search), categories, or rules; check or set out-of-office status; inspect the connected Outlook account or open a shared/delegated mailbox; or troubleshoot `outlook` commands, COM errors, exit codes, or EntryID issues.
 ---
 
 # Using outlook-cli
@@ -169,14 +169,14 @@ Have the user open classic Outlook manually before retrying.
 
 | Group        | Commands                                                                                                                           |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `mail`       | list, search, get, headers, send, reply, forward, move, delete, mark, drafts edit, drafts send, attachments list, attachments save |
-| `folders`    | list, create                                                                                                                       |
-| `calendar`   | list, get, create, update, delete, respond                                                                                         |
+| `mail`       | list, search, get, headers, thread, send, reply, forward, move, delete, mark, drafts edit, drafts send, attachments list, attachments save |
+| `folders`    | list, create, rename, move, delete, empty                                                                                          |
+| `calendar`   | list, get, create, update, delete, respond, freebusy                                                                               |
 | `contacts`   | list, search, get, resolve                                                                                                         |
-| `tasks`      | list, create, complete                                                                                                             |
+| `tasks`      | list, create, complete, get, search                                                                                                |
 | `categories` | list, set                                                                                                                          |
 | `rules`      | list, toggle                                                                                                                       |
-| `account`    | whoami, ooo                                                                                                                        |
+| `account`    | whoami, ooo, mailboxes, open-mailbox                                                                                               |
 
 For complete flag documentation, see `references/full-command-reference.md`.
 
@@ -278,13 +278,31 @@ outlook mail attachments save ENTRY_ID ./attachments --index 1
 
 Omit `--index` to save every attachment.
 
+### Conversation threads
+
+```bash
+outlook mail thread ENTRY_ID
+```
+
+Uses Outlook's conversation view when available (spans every folder, not just the anchor's); falls back to a same-folder match otherwise, reported as `"scope": "folder"` in the result.
+
 ### Folders
 
 ```bash
 outlook folders list --max-depth 4
 
 outlook folders create "Project X" --parent Inbox
+
+outlook folders rename "Project X" "Project X Archive"
+
+outlook folders move "Project X Archive" "Archive"
+
+outlook folders empty "Project X Archive"
+
+outlook folders delete "Project X Archive"
 ```
+
+Default folders (Inbox, Sent Items, Calendar, etc.) cannot be renamed, moved, or deleted. `delete` moves the folder to Deleted Items; `empty` only removes items directly in the folder, not subfolders.
 
 ### Calendar
 
@@ -302,6 +320,8 @@ outlook calendar create \
   --online
 
 outlook calendar respond ENTRY_ID accept
+
+outlook calendar freebusy person@example.com --start 2026-07-07T09:00:00 --days 1
 ```
 
 Notes:
@@ -309,6 +329,7 @@ Notes:
 - Supplying `--attendees` creates a meeting invitation instead of a personal appointment.
 - `respond` accepts `accept`, `tentative`, or `decline`.
 - Use `--no-send` to update only your own calendar.
+- `freebusy` blocks are anchored to midnight of `--start`'s date and trimmed to the requested window; an address that publishes no free/busy data raises an error rather than returning an empty result.
 
 ### Contacts
 
@@ -332,6 +353,10 @@ outlook tasks create \
   --due-date 2026-07-15
 
 outlook tasks complete ENTRY_ID
+
+outlook tasks get ENTRY_ID
+
+outlook tasks search "follow up"
 ```
 
 ### Categories and rules
@@ -352,9 +377,25 @@ outlook rules toggle "Move newsletters" --disable
 outlook account whoami
 
 outlook account ooo
+
+outlook account ooo --on
+
+outlook account ooo --off
 ```
 
-`account whoami` is the best first step when troubleshooting because it confirms the connected mailbox and Outlook's current environment.
+`account whoami` is the best first step when troubleshooting because it confirms the connected mailbox and Outlook's current environment. `ooo --on`/`--off` typically only works on Exchange accounts.
+
+### Shared mailboxes
+
+```bash
+outlook account mailboxes
+
+outlook account open-mailbox shared@example.com
+
+outlook mail list --folder "Shared Mailbox/Inbox"
+```
+
+`open-mailbox` requires delegate/Full Access permission on the target mailbox, granted beforehand by its owner or an Exchange admin — this command cannot request or grant that access itself. `account mailboxes` lists the exact display name to use as the leading path segment in `--folder`/`--root` (`"<display name>/<subfolder>"`), for both already-mapped shared mailboxes and ones just opened with `open-mailbox`.
 
 ## Troubleshooting
 

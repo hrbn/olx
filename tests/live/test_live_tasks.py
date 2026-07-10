@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 
 from outlook_cli.client.folders import get_item_by_id
-from outlook_cli.client.tasks import complete_task, create_task, list_tasks
+from outlook_cli.client.tasks import complete_task, create_task, get_task, list_tasks, search_tasks
 
 pytestmark = pytest.mark.live
 
@@ -49,3 +49,21 @@ def test_complete_task_marks_it_done(outlook_conn, live_task):
 
     active_only = list_tasks(outlook, namespace, limit=500, include_completed=False)
     assert live_task not in {row["entry_id"] for row in active_only["items"]}
+
+
+def test_get_task_returns_full_detail(outlook_conn, live_task):
+    outlook, namespace = outlook_conn
+
+    result = get_task(outlook, namespace, entry_id=live_task)
+
+    assert result["entry_id"] == live_task
+    assert "body" in result
+
+
+def test_search_tasks_finds_by_subject(outlook_conn, live_task, test_marker):
+    outlook, namespace = outlook_conn
+
+    result = search_tasks(outlook, namespace, query=test_marker, limit=500)
+    matches = [row for row in result["items"] if row["entry_id"] == live_task]
+
+    assert len(matches) == 1

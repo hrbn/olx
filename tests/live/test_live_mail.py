@@ -19,6 +19,7 @@ from outlook_cli.client.folders import get_item_by_id
 from outlook_cli.client.mail import (
     delete_mail,
     edit_draft,
+    get_conversation_thread,
     get_mail,
     get_mail_headers,
     list_attachments,
@@ -105,6 +106,19 @@ def test_get_mail_headers_on_unsent_draft_has_no_headers(outlook_conn, draft_mai
     # Verified empirically: TransportMessageHeaders is empty for items
     # that were locally created and never sent/received.
     assert result == {"entry_id": draft_mail, "header_keys": []}
+
+
+def test_mail_thread_includes_anchor(outlook_conn, draft_mail):
+    # draft_mail never went through mail transport, so real Exchange
+    # conversation-view behavior isn't controllable here — this only
+    # asserts the anchor itself always appears, via whichever scope
+    # (conversation or folder-fallback) the account supports.
+    outlook, namespace = outlook_conn
+    result = get_conversation_thread(outlook, namespace, entry_id=draft_mail)
+
+    assert result["scope"] in ("conversation", "folder")
+    assert result["count"] >= 1
+    assert draft_mail in {item["entry_id"] for item in result["items"]}
 
 
 def test_mark_mail_toggles_read_and_flag(outlook_conn, draft_mail):

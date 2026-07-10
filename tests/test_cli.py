@@ -130,6 +130,7 @@ COMMAND_DISPATCH = [
     (["mail", "search", "q"], "mail", "search_mails"),
     (["mail", "get", "EID"], "mail", "get_mail"),
     (["mail", "headers", "EID"], "mail", "get_mail_headers"),
+    (["mail", "thread", "EID"], "mail", "get_conversation_thread"),
     (["mail", "send", "--to", "a@b.com"], "mail", "send_mail"),
     (["mail", "reply", "EID", "--body", "hi"], "mail", "reply_mail"),
     (["mail", "forward", "EID", "--to", "a@b.com"], "mail", "forward_mail"),
@@ -142,6 +143,10 @@ COMMAND_DISPATCH = [
     (["mail", "drafts", "send", "EID"], "mail", "send_draft"),
     (["folders", "list"], "folders", "list_folders"),
     (["folders", "create", "New"], "folders", "create_folder"),
+    (["folders", "rename", "Old", "New"], "folders", "rename_folder"),
+    (["folders", "move", "Sub", "Archive"], "folders", "move_folder"),
+    (["folders", "delete", "Sub"], "folders", "delete_folder"),
+    (["folders", "empty", "Sub"], "folders", "empty_folder"),
     (["calendar", "list"], "calendar", "list_events"),
     (["calendar", "get", "EID"], "calendar", "get_event"),
     (
@@ -152,6 +157,10 @@ COMMAND_DISPATCH = [
     (["calendar", "update", "EID", "--subject", "S"], "calendar", "update_event"),
     (["calendar", "delete", "EID"], "calendar", "delete_event"),
     (["calendar", "respond", "EID", "accept"], "calendar", "respond_event"),
+    (
+        ["calendar", "freebusy", "a@b.com", "--start", "2026-07-08T00:00:00"],
+        "calendar", "get_free_busy",
+    ),
     (["contacts", "list"], "contacts", "list_contacts"),
     (["contacts", "search", "q"], "contacts", "search_contacts"),
     (["contacts", "get", "EID"], "contacts", "get_contact"),
@@ -159,12 +168,18 @@ COMMAND_DISPATCH = [
     (["tasks", "list"], "tasks", "list_tasks"),
     (["tasks", "create", "--subject", "S"], "tasks", "create_task"),
     (["tasks", "complete", "EID"], "tasks", "complete_task"),
+    (["tasks", "get", "EID"], "tasks", "get_task"),
+    (["tasks", "search", "q"], "tasks", "search_tasks"),
     (["categories", "list"], "categories", "list_categories"),
     (["categories", "set", "EID", "Red"], "categories", "set_category"),
     (["rules", "list"], "rules", "list_rules"),
     (["rules", "toggle", "My Rule"], "rules", "toggle_rule"),
     (["account", "whoami"], "account", "whoami"),
     (["account", "ooo"], "account", "get_out_of_office"),
+    (["account", "ooo", "--on"], "account", "set_out_of_office"),
+    (["account", "ooo", "--off"], "account", "set_out_of_office"),
+    (["account", "mailboxes"], "account", "list_mailboxes"),
+    (["account", "open-mailbox", "shared@example.com"], "account", "open_shared_mailbox"),
 ]
 
 
@@ -273,6 +288,26 @@ def test_rules_toggle_enable_disable(recorded):
     assert recorded[("rules", "toggle_rule")]["enabled"] is True
     run(["rules", "toggle", "My Rule", "--disable"])
     assert recorded[("rules", "toggle_rule")]["enabled"] is False
+
+
+def test_ooo_with_no_flags_reads(recorded):
+    rc, _ = run(["account", "ooo"])
+    assert rc == 0
+    assert ("account", "get_out_of_office") in recorded
+    assert ("account", "set_out_of_office") not in recorded
+
+
+def test_ooo_flag_translation(recorded):
+    run(["account", "ooo", "--on"])
+    assert recorded[("account", "set_out_of_office")]["enabled"] is True
+
+    run(["account", "ooo", "--off"])
+    assert recorded[("account", "set_out_of_office")]["enabled"] is False
+
+
+def test_ooo_on_and_off_are_mutually_exclusive(recorded):
+    result = runner.invoke(cli.app, ["account", "ooo", "--on", "--off"])
+    assert result.exit_code == 2
 
 
 def test_calendar_recurrence_built(recorded):

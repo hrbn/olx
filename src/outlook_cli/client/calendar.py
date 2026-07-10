@@ -7,6 +7,7 @@ from typing import Any
 
 from outlook_cli.client.folders import _safe_get, get_item_by_id
 from outlook_cli.constants import (
+    FREE_BUSY_STATUS_MAP,
     OL_APPOINTMENT_ITEM,
     OL_FOLDER_CALENDAR,
     OL_MEETING,
@@ -227,3 +228,60 @@ def respond_event(
     if send_response and resp is not None:
         resp.Send()
     return {"status": "responded", "response": response}
+
+
+def _decode_free_busy(
+    raw: str, start: dt.datetime, interval_minutes: int, days: int
+) -> list[dict[str, Any]]:
+    """Decode a ``Recipient.FreeBusy`` digit string into time blocks.
+
+    ``raw`` has one character per ``interval_minutes``-minute block,
+    starting at *midnight* of ``start``'s date — not at ``start``'s time
+    of day. Trim to the ``days``-long window beginning at ``start``.
+    """
+    day_start = start.replace(hour=0, minute=0, second=0, microsecond=0)
+    start_index = int((start - day_start).total_seconds() // 60 // interval_minutes)
+    block_count = int(days * 24 * 60 / interval_minutes)
+    blocks: list[dict[str, Any]] = []
+    for i in range(start_index, start_index + block_count):
+        if i >= len(raw):
+            break
+        block_start = day_start + dt.timedelta(minutes=i * interval_minutes)
+        block_end = block_start + dt.timedelta(minutes=interval_minutes)
+        blocks.append(
+            {
+                "start": to_iso(block_start),
+                "end": to_iso(block_end),
+                "status": FREE_BUSY_STATUS_MAP.get(raw[i], "unknown"),
+            }
+        )
+    return blocks
+
+
+def get_free_busy(
+    outlook: Any,
+    namespace: Any,
+    *,
+    email: str,
+    start: str,
+    days: int = 1,
+    interval_minutes: int = 30,
+) -> dict[str, Any]:
+    recipient = namespace.CreateRecipient(email)
+    recipient.Resolve()
+    if not recipient.Resolved:
+        raise OutlookError(f"Could not resolve '{email}'.")
+    start_dt = from_iso(start)
+    raw = recipient.FreeBusy(start_dt, interval_minutes, True)
+    if not raw:
+        raise OutlookError(
+            f"No free/busy data available for '{email}' — the account may not "
+            "publish free/busy information."
+        )
+    return {
+        "email": email,
+        "start": start,
+        "days": days,
+        "interval_minutes": interval_minutes,
+        "blocks": _decode_free_busy(raw, start_dt, interval_minutes, days),
+    }

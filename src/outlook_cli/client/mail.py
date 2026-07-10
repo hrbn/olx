@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from email.parser import Parser
 from email.policy import default
 import ntpath
@@ -329,6 +330,69 @@ def get_mail_headers(
     return {
         "entry_id": _safe_get(item, "EntryID"),
         "headers": parse_requested_headers(raw_headers, header_keys),
+    }
+
+
+def get_conversation_thread(
+    outlook: Any,
+    namespace: Any,
+    *,
+    entry_id: str,
+    folder: str | None = None,
+) -> dict[str, Any]:
+    """Fetch every message in the anchor mail's conversation thread.
+
+    Uses ``MailItem.GetConversation()`` when available, which spans every
+    folder in the mailbox (Inbox, Sent Items, etc.) — the actual value
+    over a same-folder search. Falls back to a same-folder ConversationID
+    match (``scope: "folder"``) when conversation view isn't available,
+    e.g. on some non-Exchange accounts; callers should treat that result
+    as narrower than the true conversation.
+    """
+    anchor = get_item_by_id(namespace, entry_id)
+
+    try:
+        conversation = anchor.GetConversation()
+    except Exception:
+        conversation = None
+
+    items: list[Any] = []
+    scope = "conversation"
+    if conversation is not None:
+        stack = list(conversation.GetRootItems())
+        while stack:
+            node = stack.pop()
+            items.append(node)
+            stack.extend(list(conversation.GetChildren(node)))
+    else:
+        scope = "folder"
+        conversation_id = _safe_get(anchor, "ConversationID")
+        search_folder = resolve_folder(namespace, folder) if folder else _safe_get(anchor, "Parent")
+        if conversation_id and search_folder is not None:
+            items = list(
+                search_folder.Items.Restrict(f"[ConversationID] = '{safe_dasl(conversation_id)}'")
+            )
+        else:
+            items = [anchor]
+
+    items = [item for item in items if _safe_get(item, "Class") in (OL_CLASS_MAIL, OL_CLASS_MEETING_REQUEST)]
+
+    def sort_key(item: Any) -> dt.datetime:
+        value = _safe_get(item, "ReceivedTime") or _safe_get(item, "SentOn")
+        if value is None:
+            return dt.datetime.min
+        try:
+            return value.replace(tzinfo=None)
+        except AttributeError:
+            return dt.datetime.min
+
+    items.sort(key=sort_key)
+
+    return {
+        "anchor_entry_id": entry_id,
+        "scope": scope,
+        "count": len(items),
+        "items": [_mail_summary(item) for item in items],
     }
 
 

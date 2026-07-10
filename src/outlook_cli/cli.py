@@ -251,6 +251,20 @@ def mail_headers(
     )
 
 
+@mail_app.command("thread")
+def mail_thread(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of a mail in the thread.")],
+    folder: Annotated[
+        Optional[str],
+        typer.Option(help="Folder to search if conversation view is unavailable."),
+    ] = None,
+) -> None:
+    """Fetch every message in the mail's conversation thread."""
+    from outlook_cli.client import mail
+
+    _execute(lambda outlook, ns: mail.get_conversation_thread(outlook, ns, entry_id=entry_id, folder=folder))
+
+
 @mail_app.command("send")
 def mail_send(
     to: Annotated[list[str], typer.Option(help="Recipient address (repeatable).")],
@@ -511,6 +525,50 @@ def folders_create(
     _execute(lambda outlook, ns: folders.create_folder(outlook, ns, parent=parent, name=name))
 
 
+@folders_app.command("rename")
+def folders_rename(
+    folder: Annotated[str, typer.Argument(help="Folder name or path.")],
+    new_name: Annotated[str, typer.Argument(help="New folder name.")],
+) -> None:
+    """Rename a folder. Default folders cannot be renamed."""
+    from outlook_cli.client import folders
+
+    _execute(lambda outlook, ns: folders.rename_folder(outlook, ns, folder=folder, new_name=new_name))
+
+
+@folders_app.command("move")
+def folders_move(
+    folder: Annotated[str, typer.Argument(help="Folder name or path to move.")],
+    target_parent: Annotated[str, typer.Argument(help="Destination parent folder.")],
+) -> None:
+    """Move a folder under a new parent. Default folders cannot be moved."""
+    from outlook_cli.client import folders
+
+    _execute(
+        lambda outlook, ns: folders.move_folder(outlook, ns, folder=folder, target_parent=target_parent)
+    )
+
+
+@folders_app.command("delete")
+def folders_delete(
+    folder: Annotated[str, typer.Argument(help="Folder name or path.")],
+) -> None:
+    """Delete a folder (moved to Deleted Items). Default folders cannot be deleted."""
+    from outlook_cli.client import folders
+
+    _execute(lambda outlook, ns: folders.delete_folder(outlook, ns, folder=folder))
+
+
+@folders_app.command("empty")
+def folders_empty(
+    folder: Annotated[str, typer.Argument(help="Folder name or path.")],
+) -> None:
+    """Delete every item directly in a folder (subfolders are untouched)."""
+    from outlook_cli.client import folders
+
+    _execute(lambda outlook, ns: folders.empty_folder(outlook, ns, folder=folder))
+
+
 # --------------------------------------------------------------------------
 # calendar
 # --------------------------------------------------------------------------
@@ -663,6 +721,23 @@ def calendar_respond(
     )
 
 
+@calendar_app.command("freebusy")
+def calendar_freebusy(
+    email: Annotated[str, typer.Argument(help="SMTP address to look up.")],
+    start: Annotated[str, typer.Option(help="ISO-8601 start.")],
+    days: Annotated[int, typer.Option(help="Days to cover from start.")] = 1,
+    interval_minutes: Annotated[int, typer.Option(help="Block size in minutes.")] = 30,
+) -> None:
+    """Look up free/busy blocks for an address."""
+    from outlook_cli.client import calendar
+
+    _execute(
+        lambda outlook, ns: calendar.get_free_busy(
+            outlook, ns, email=email, start=start, days=days, interval_minutes=interval_minutes
+        )
+    )
+
+
 # --------------------------------------------------------------------------
 # contacts
 # --------------------------------------------------------------------------
@@ -769,6 +844,32 @@ def tasks_complete(
     _execute(lambda outlook, ns: tasks.complete_task(outlook, ns, entry_id=entry_id))
 
 
+@tasks_app.command("get")
+def tasks_get(
+    entry_id: Annotated[str, typer.Argument(help="EntryID of the task.")],
+) -> None:
+    """Get full detail for one task."""
+    from outlook_cli.client import tasks
+
+    _execute(lambda outlook, ns: tasks.get_task(outlook, ns, entry_id=entry_id))
+
+
+@tasks_app.command("search")
+def tasks_search(
+    query: Annotated[str, typer.Argument(help="Search words.")],
+    limit: Annotated[int, typer.Option(help="Max results.")] = 25,
+    include_completed: Annotated[bool, typer.Option("--include-completed", help="Include completed tasks.")] = False,
+) -> None:
+    """Search tasks by subject or body."""
+    from outlook_cli.client import tasks
+
+    _execute(
+        lambda outlook, ns: tasks.search_tasks(
+            outlook, ns, query=query, limit=limit, include_completed=include_completed
+        )
+    )
+
+
 # --------------------------------------------------------------------------
 # categories
 # --------------------------------------------------------------------------
@@ -837,11 +938,37 @@ def account_whoami() -> None:
 
 
 @account_app.command("ooo")
-def account_ooo() -> None:
-    """Read the Out-of-Office (auto-reply) state."""
+def account_ooo(
+    on: Annotated[bool, typer.Option("--on", help="Turn Out-of-Office on.")] = False,
+    off: Annotated[bool, typer.Option("--off", help="Turn Out-of-Office off.")] = False,
+) -> None:
+    """Read, or set, the Out-of-Office (auto-reply) state."""
     from outlook_cli.client import account
 
-    _execute(lambda outlook, ns: account.get_out_of_office(outlook, ns))
+    if on and off:
+        raise typer.BadParameter("--on and --off are mutually exclusive.")
+    if not on and not off:
+        _execute(lambda outlook, ns: account.get_out_of_office(outlook, ns))
+    else:
+        _execute(lambda outlook, ns: account.set_out_of_office(outlook, ns, enabled=on))
+
+
+@account_app.command("mailboxes")
+def account_mailboxes() -> None:
+    """List every mail store visible in this session (default + shared)."""
+    from outlook_cli.client import account
+
+    _execute(lambda outlook, ns: account.list_mailboxes(outlook, ns))
+
+
+@account_app.command("open-mailbox")
+def account_open_mailbox(
+    email: Annotated[str, typer.Argument(help="SMTP address of the shared/delegated mailbox.")],
+) -> None:
+    """Open a shared/delegated mailbox (requires prior delegate access)."""
+    from outlook_cli.client import account
+
+    _execute(lambda outlook, ns: account.open_shared_mailbox(outlook, ns, email=email))
 
 
 def main() -> None:

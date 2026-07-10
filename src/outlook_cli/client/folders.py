@@ -121,3 +121,83 @@ def create_folder(outlook: Any, namespace: Any, *, parent: str | None, name: str
         "path": f"{parent_folder.Name}/{new_folder.Name}",
         "entry_id": new_folder.EntryID,
     }
+
+
+def _is_default_folder(namespace: Any, folder: Any) -> bool:
+    """True if ``folder`` is one of the mailbox's built-in default folders.
+
+    Guards destructive folder operations (rename/move/delete) against
+    being pointed at Inbox, Sent Items, Calendar, etc.
+    """
+    target_id = _safe_get(folder, "EntryID")
+    if not target_id:
+        return False
+    for folder_id in set(DEFAULT_FOLDER_MAP.values()):
+        try:
+            default_folder = namespace.GetDefaultFolder(folder_id)
+        except Exception:
+            continue
+        if _safe_get(default_folder, "EntryID") == target_id:
+            return True
+    return False
+
+
+def _folder_path(folder: Any) -> str:
+    parent_name = _safe_get(_safe_get(folder, "Parent"), "Name", "")
+    return f"{parent_name}/{folder.Name}" if parent_name else folder.Name
+
+
+def rename_folder(outlook: Any, namespace: Any, *, folder: str, new_name: str) -> dict[str, Any]:
+    target = resolve_folder(namespace, folder)
+    if _is_default_folder(namespace, target):
+        raise OutlookError("Cannot rename a default folder.")
+    entry_id = target.EntryID
+    target.Name = new_name
+    # Outlook applies the rename immediately server-side, but the proxy
+    # object we just wrote through can still report the pre-rename value
+    # if read back on the same reference — re-fetch by id to be sure.
+    renamed = namespace.GetFolderFromID(entry_id)
+    return {
+        "status": "renamed",
+        "entry_id": renamed.EntryID,
+        "name": renamed.Name,
+        "path": _folder_path(renamed),
+    }
+
+
+def move_folder(outlook: Any, namespace: Any, *, folder: str, target_parent: str) -> dict[str, Any]:
+    source = resolve_folder(namespace, folder)
+    if _is_default_folder(namespace, source):
+        raise OutlookError("Cannot move a default folder.")
+    entry_id = source.EntryID
+    destination = resolve_folder(namespace, target_parent)
+    # Folder.MoveTo (unlike MailItem.Move) doesn't return the moved
+    # folder — re-fetch it by id, which is stable across the move.
+    source.MoveTo(destination)
+    moved = namespace.GetFolderFromID(entry_id)
+    return {
+        "status": "moved",
+        "entry_id": moved.EntryID,
+        "name": moved.Name,
+        "path": _folder_path(moved),
+    }
+
+
+def delete_folder(outlook: Any, namespace: Any, *, folder: str) -> dict[str, Any]:
+    target = resolve_folder(namespace, folder)
+    if _is_default_folder(namespace, target):
+        raise OutlookError("Cannot delete a default folder.")
+    name = target.Name
+    path = _folder_path(target)
+    target.Delete()
+    return {"status": "deleted", "name": name, "path": path}
+
+
+def empty_folder(outlook: Any, namespace: Any, *, folder: str) -> dict[str, Any]:
+    target = resolve_folder(namespace, folder)
+    items = target.Items
+    deleted_count = 0
+    for i in range(items.Count, 0, -1):
+        items.Item(i).Delete()
+        deleted_count += 1
+    return {"status": "emptied", "path": target.Name, "deleted_count": deleted_count}

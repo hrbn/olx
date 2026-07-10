@@ -8,14 +8,14 @@ Command line control of classic Microsoft Outlook on Windows through COM automat
 
 | Area | Supported operations |
 |------|----------------------|
-| **Mail** | List, search, read, send, reply, forward, move, delete, mark, edit drafts, send drafts, list attachments, save attachments |
-| **Calendar** | List, view, create, update, delete, and respond to meetings |
+| **Mail** | List, search, read, send, reply, forward, move, delete, mark, edit drafts, send drafts, list attachments, save attachments, fetch a conversation thread |
+| **Calendar** | List, view, create, update, delete, and respond to meetings; look up free/busy |
 | **Contacts** | List, search, retrieve, and resolve contacts or directory entries |
-| **Tasks** | List, create, and complete tasks |
-| **Folders** | List and create folders |
+| **Tasks** | List, create, complete, get, and search tasks |
+| **Folders** | List, create, rename, move, delete, and empty folders |
 | **Categories** | List and assign categories |
 | **Rules** | List and enable or disable mail rules |
-| **Account** | Show mailbox information and out-of-office status |
+| **Account** | Show mailbox information, read/set out-of-office status, list and open shared/delegated mailboxes |
 
 Additional features:
 
@@ -158,14 +158,14 @@ outlook <group> <command>
 
 | Group | Commands |
 |------|----------|
-| `mail` | list, search, get, headers, send, reply, forward, move, delete, mark, drafts edit, drafts send, attachments list, attachments save |
-| `folders` | list, create |
-| `calendar` | list, get, create, update, delete, respond |
+| `mail` | list, search, get, headers, thread, send, reply, forward, move, delete, mark, drafts edit, drafts send, attachments list, attachments save |
+| `folders` | list, create, rename, move, delete, empty |
+| `calendar` | list, get, create, update, delete, respond, freebusy |
 | `contacts` | list, search, get, resolve |
-| `tasks` | list, create, complete |
+| `tasks` | list, create, complete, get, search |
 | `categories` | list, set |
 | `rules` | list, toggle |
-| `account` | whoami, ooo |
+| `account` | whoami, ooo, mailboxes, open-mailbox |
 
 See `outlook <group> <command> --help` or [docs/commands.md](./docs/commands.md) for complete documentation.
 
@@ -193,6 +193,12 @@ Save all attachments:
 
 ```bash
 outlook mail attachments save ENTRY_ID ./attachments
+```
+
+Fetch a whole conversation thread:
+
+```bash
+outlook mail thread ENTRY_ID
 ```
 
 Send a message:
@@ -243,6 +249,12 @@ outlook calendar create \
   --attendees person@example.com
 ```
 
+Check free/busy before scheduling:
+
+```bash
+outlook calendar freebusy person@example.com --start 2026-07-07T09:00:00 --days 1
+```
+
 Resolve a contact:
 
 ```bash
@@ -255,10 +267,20 @@ Show the active mailbox:
 outlook account whoami
 ```
 
-Show out-of-office status:
+Show or set out-of-office status:
 
 ```bash
 outlook account ooo
+outlook account ooo --on
+outlook account ooo --off
+```
+
+List and open a shared mailbox:
+
+```bash
+outlook account mailboxes
+outlook account open-mailbox shared@example.com
+outlook mail list --folder "Shared Mailbox/Inbox"
 ```
 
 ## Development
