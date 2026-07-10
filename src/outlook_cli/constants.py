@@ -88,3 +88,12 @@ OL_MEETING = 1
 
 # Out-of-office MAPI property tag (PR_OOF_STATE)
 OOF_PROPTAG = "http://schemas.microsoft.com/mapi/proptag/0x661D000B"
+
+# OlBusyStatus legend used by Recipient.FreeBusy(..., CompleteFormat=True)
+FREE_BUSY_STATUS_MAP = {
+    "0": "free",
+    "1": "tentative",
+    "2": "busy",
+    "3": "out_of_office",
+    "4": "working_elsewhere",
+}

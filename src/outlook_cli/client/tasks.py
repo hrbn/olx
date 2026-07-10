@@ -12,6 +12,7 @@ from outlook_cli.constants import (
     OL_IMPORTANCE_NORMAL,
     OL_TASK_ITEM,
 )
+from outlook_cli.errors import OutlookError
 from outlook_cli.utils.formatting import from_iso, to_iso
 
 
@@ -26,6 +27,10 @@ def _task_summary(task: Any) -> dict[str, Any]:
         "importance": _safe_get(task, "Importance"),
         "status": _safe_get(task, "Status"),
     }
+
+
+def _task_full(task: Any) -> dict[str, Any]:
+    return {**_task_summary(task), "body": _safe_get(task, "Body", "")}
 
 
 def list_tasks(
@@ -79,3 +84,37 @@ def complete_task(outlook: Any, namespace: Any, *, entry_id: str) -> dict[str, A
     task.MarkComplete()
     task.Save()
     return {"status": "completed", "entry_id": entry_id}
+
+
+def get_task(outlook: Any, namespace: Any, *, entry_id: str) -> dict[str, Any]:
+    task = get_item_by_id(namespace, entry_id)
+    if _safe_get(task, "Class") != OL_CLASS_TASK:
+        raise OutlookError(f"Item '{entry_id}' is not a task.")
+    return _task_full(task)
+
+
+def search_tasks(
+    outlook: Any,
+    namespace: Any,
+    *,
+    query: str,
+    limit: int = 25,
+    include_completed: bool = False,
+) -> dict[str, Any]:
+    needle = query.lower()
+    folder = namespace.GetDefaultFolder(OL_FOLDER_TASKS)
+    items = folder.Items
+    items.Sort("[DueDate]")
+    results: list[dict[str, Any]] = []
+    for task in items:
+        if _safe_get(task, "Class") != OL_CLASS_TASK:
+            continue
+        if not include_completed and _safe_get(task, "Complete", False):
+            continue
+        haystack = f"{_safe_get(task, 'Subject', '')} {_safe_get(task, 'Body', '')}".lower()
+        if needle not in haystack:
+            continue
+        results.append(_task_summary(task))
+        if len(results) >= limit:
+            break
+    return {"count": len(results), "items": results}

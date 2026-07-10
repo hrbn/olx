@@ -1,9 +1,5 @@
 # outlook-cli full command reference
 
-Every group, command, and flag exposed by the `outlook` CLI. Read this when a common-case example in `SKILL.md` doesn't cover the flag you need, or when you need an exact default value or choice list.
-
-Generated from the Typer app: `PYTHONUTF8=1 uv run typer outlook_cli.cli utils docs --name outlook --title "outlook-cli full command reference"`
-
 Command-line control of classic Microsoft Outlook (Windows, via COM).
 
 **Usage**:
@@ -52,6 +48,7 @@ $ outlook mail [OPTIONS] COMMAND [ARGS]...
 * `search`: Search a mail folder by subject, body or...
 * `get`: Fetch body, metadata and attachment list...
 * `headers`: List header names, or fetch selected...
+* `thread`: Fetch every message in the mail's...
 * `send`: Compose and send a new mail (or save to...
 * `reply`: Reply (or reply-all) to an existing mail.
 * `forward`: Forward an existing mail with an optional...
@@ -141,6 +138,25 @@ $ outlook mail headers [OPTIONS] ENTRY_ID
 **Options**:
 
 * `--header TEXT`: Header name to return (repeatable). Omit to list all names.
+* `--help`: Show this message and exit.
+
+### `outlook mail thread`
+
+Fetch every message in the mail's conversation thread.
+
+**Usage**:
+
+```console
+$ outlook mail thread [OPTIONS] ENTRY_ID
+```
+
+**Arguments**:
+
+* `ENTRY_ID`: EntryID of a mail in the thread.  [required]
+
+**Options**:
+
+* `--folder TEXT`: Folder to search if conversation view is unavailable.
 * `--help`: Show this message and exit.
 
 ### `outlook mail send`
@@ -418,6 +434,10 @@ $ outlook folders [OPTIONS] COMMAND [ARGS]...
 
 * `list`: List folders as a tree.
 * `create`: Create a new subfolder.
+* `rename`: Rename a folder.
+* `move`: Move a folder under a new parent.
+* `delete`: Delete a folder (moved to Deleted Items).
+* `empty`: Delete every item directly in a folder...
 
 ### `outlook folders list`
 
@@ -454,6 +474,80 @@ $ outlook folders create [OPTIONS] NAME
 * `--parent TEXT`: Parent folder (default: Inbox).
 * `--help`: Show this message and exit.
 
+### `outlook folders rename`
+
+Rename a folder. Default folders cannot be renamed.
+
+**Usage**:
+
+```console
+$ outlook folders rename [OPTIONS] FOLDER NEW_NAME
+```
+
+**Arguments**:
+
+* `FOLDER`: Folder name or path.  [required]
+* `NEW_NAME`: New folder name.  [required]
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook folders move`
+
+Move a folder under a new parent. Default folders cannot be moved.
+
+**Usage**:
+
+```console
+$ outlook folders move [OPTIONS] FOLDER TARGET_PARENT
+```
+
+**Arguments**:
+
+* `FOLDER`: Folder name or path to move.  [required]
+* `TARGET_PARENT`: Destination parent folder.  [required]
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook folders delete`
+
+Delete a folder (moved to Deleted Items). Default folders cannot be deleted.
+
+**Usage**:
+
+```console
+$ outlook folders delete [OPTIONS] FOLDER
+```
+
+**Arguments**:
+
+* `FOLDER`: Folder name or path.  [required]
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook folders empty`
+
+Delete every item directly in a folder (subfolders are untouched).
+
+**Usage**:
+
+```console
+$ outlook folders empty [OPTIONS] FOLDER
+```
+
+**Arguments**:
+
+* `FOLDER`: Folder name or path.  [required]
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
 ## `outlook calendar`
 
 Manage calendar events / meetings.
@@ -476,6 +570,7 @@ $ outlook calendar [OPTIONS] COMMAND [ARGS]...
 * `update`: Update fields on an existing event.
 * `delete`: Delete an event.
 * `respond`: Accept / tentative / decline a meeting.
+* `freebusy`: Look up free/busy blocks for an address.
 
 ### `outlook calendar list`
 
@@ -600,6 +695,27 @@ $ outlook calendar respond [OPTIONS] ENTRY_ID RESPONSE:{accept|tentative|decline
 * `--no-send`: Don't send a response to the organizer.
 * `--help`: Show this message and exit.
 
+### `outlook calendar freebusy`
+
+Look up free/busy blocks for an address.
+
+**Usage**:
+
+```console
+$ outlook calendar freebusy [OPTIONS] EMAIL
+```
+
+**Arguments**:
+
+* `EMAIL`: SMTP address to look up.  [required]
+
+**Options**:
+
+* `--start TEXT`: ISO-8601 start.  [required]
+* `--days INTEGER`: Days to cover from start.  [default: 1]
+* `--interval-minutes INTEGER`: Block size in minutes.  [default: 30]
+* `--help`: Show this message and exit.
+
 ## `outlook contacts`
 
 List, search and resolve contacts.
@@ -712,6 +828,8 @@ $ outlook tasks [OPTIONS] COMMAND [ARGS]...
 * `list`: List tasks, soonest due first.
 * `create`: Create a task.
 * `complete`: Mark a task complete.
+* `get`: Get full detail for one task.
+* `search`: Search tasks by subject or body.
 
 ### `outlook tasks list`
 
@@ -764,6 +882,44 @@ $ outlook tasks complete [OPTIONS] ENTRY_ID
 
 **Options**:
 
+* `--help`: Show this message and exit.
+
+### `outlook tasks get`
+
+Get full detail for one task.
+
+**Usage**:
+
+```console
+$ outlook tasks get [OPTIONS] ENTRY_ID
+```
+
+**Arguments**:
+
+* `ENTRY_ID`: EntryID of the task.  [required]
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook tasks search`
+
+Search tasks by subject or body.
+
+**Usage**:
+
+```console
+$ outlook tasks search [OPTIONS] QUERY
+```
+
+**Arguments**:
+
+* `QUERY`: Search words.  [required]
+
+**Options**:
+
+* `--limit INTEGER`: Max results.  [default: 25]
+* `--include-completed`: Include completed tasks.
 * `--help`: Show this message and exit.
 
 ## `outlook categories`
@@ -887,7 +1043,9 @@ $ outlook account [OPTIONS] COMMAND [ARGS]...
 **Commands**:
 
 * `whoami`: Show the bound mailbox, accounts and local...
-* `ooo`: Read the Out-of-Office (auto-reply) state.
+* `ooo`: Read, or set, the Out-of-Office...
+* `mailboxes`: List every mail store visible in this...
+* `open-mailbox`: Open a shared/delegated mailbox (requires...
 
 ### `outlook account whoami`
 
@@ -905,13 +1063,47 @@ $ outlook account whoami [OPTIONS]
 
 ### `outlook account ooo`
 
-Read the Out-of-Office (auto-reply) state.
+Read, or set, the Out-of-Office (auto-reply) state.
 
 **Usage**:
 
 ```console
 $ outlook account ooo [OPTIONS]
 ```
+
+**Options**:
+
+* `--on`: Turn Out-of-Office on.
+* `--off`: Turn Out-of-Office off.
+* `--help`: Show this message and exit.
+
+### `outlook account mailboxes`
+
+List every mail store visible in this session (default + shared).
+
+**Usage**:
+
+```console
+$ outlook account mailboxes [OPTIONS]
+```
+
+**Options**:
+
+* `--help`: Show this message and exit.
+
+### `outlook account open-mailbox`
+
+Open a shared/delegated mailbox (requires prior delegate access).
+
+**Usage**:
+
+```console
+$ outlook account open-mailbox [OPTIONS] EMAIL
+```
+
+**Arguments**:
+
+* `EMAIL`: SMTP address of the shared/delegated mailbox.  [required]
 
 **Options**:
 
