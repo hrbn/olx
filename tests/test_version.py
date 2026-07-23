@@ -1,9 +1,9 @@
-"""The version and repository URL literals must match the packaging metadata.
+"""The repository URL must match the packaging metadata.
 
-``outlook_cli`` keeps both as plain literals so the CLI pays no
-filesystem-scan cost on startup. That means nothing stops them drifting
-from ``pyproject.toml`` — as ``__version__`` had already drifted before
-these tests existed — so assert the agreement here instead.
+The version itself is resolved straight from the installed distribution's
+metadata at the point of use (see ``olx.cli._print_version``), so there's
+nothing to drift-check there. ``REPOSITORY_URL`` is still a hand-kept
+literal, so assert it against the ``Project-URL`` metadata instead.
 """
 
 from __future__ import annotations
@@ -12,9 +12,9 @@ import importlib.metadata as importlib_metadata
 
 import pytest
 
-from outlook_cli import REPOSITORY_URL, __version__
+from olx import REPOSITORY_URL
 
-DISTRIBUTION_NAME = "outlook-cli"
+DISTRIBUTION_NAME = "olx"
 
 
 @pytest.fixture(scope="module")
@@ -23,10 +23,6 @@ def distribution_metadata():
         return importlib_metadata.metadata(DISTRIBUTION_NAME)
     except importlib_metadata.PackageNotFoundError:  # pragma: no cover
         pytest.skip(f"{DISTRIBUTION_NAME} is not installed in this environment")
-
-
-def test_version_matches_packaging_metadata(distribution_metadata):
-    assert __version__ == distribution_metadata["Version"]
 
 
 def test_repository_url_matches_packaging_metadata(distribution_metadata):

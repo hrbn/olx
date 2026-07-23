@@ -1,0 +1,126 @@
+"""SQLite-backed webhook subscription store.
+
+A single connection guarded by a lock is enough at this write volume
+(subscription management, not event delivery) and avoids SQLite's
+cross-thread-connection restrictions.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import threading
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+def default_db_path() -> Path:
+    env_path = os.environ.get("OLX_API_DB")
+    if env_path:
+        return Path(env_path)
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home())
+    return Path(base) / "olx" / "webhooks.db"
+
+
+@dataclass
+class Subscription:
+    id: str
+    url: str
+    secret: str
+    events: list[str]
+    created_at: str
+    active: bool
+
+    def to_dict(self, include_secret: bool = False) -> dict[str, Any]:
+        data = {
+            "id": self.id,
+            "url": self.url,
+            "events": self.events,
+            "created_at": self.created_at,
+            "active": self.active,
+        }
+        if include_secret:
+            data["secret"] = self.secret
+        return data
+
+
+class WebhookStore:
+    """Thread-safe CRUD over a SQLite file of webhook subscriptions."""
+
+    def __init__(self, db_path: str | Path | None = None) -> None:
+        self._path = Path(db_path) if db_path else default_db_path()
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self._conn = sqlite3.connect(str(self._path), check_same_thread=False)
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS subscriptions (
+                id TEXT PRIMARY KEY,
+                url TEXT NOT NULL,
+                secret TEXT NOT NULL,
+                events TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                active INTEGER NOT NULL DEFAULT 1
+            )
+            """
+        )
+        self._conn.commit()
+
+    def create(self, url: str, events: list[str], secret: str | None = None) -> Subscription:
+        sub = Subscription(
+            id=str(uuid.uuid4()),
+            url=url,
+            secret=secret or uuid.uuid4().hex,
+            events=events,
+            created_at=datetime.now(timezone.utc).isoformat(),
+            active=True,
+        )
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO subscriptions (id, url, secret, events, created_at, active) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (sub.id, sub.url, sub.secret, json.dumps(sub.events), sub.created_at, int(sub.active)),
+            )
+            self._conn.commit()
+        return sub
+
+    def list(self) -> list[Subscription]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT id, url, secret, events, created_at, active "
+                "FROM subscriptions ORDER BY created_at"
+            ).fetchall()
+        return [self._row_to_sub(row) for row in rows]
+
+    def get(self, sub_id: str) -> Subscription | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT id, url, secret, events, created_at, active "
+                "FROM subscriptions WHERE id = ?",
+                (sub_id,),
+            ).fetchone()
+        return self._row_to_sub(row) if row else None
+
+    def delete(self, sub_id: str) -> bool:
+        with self._lock:
+            cur = self._conn.execute("DELETE FROM subscriptions WHERE id = ?", (sub_id,))
+            self._conn.commit()
+        return cur.rowcount > 0
+
+    def list_active_for_event(self, event: str) -> list[Subscription]:
+        return [s for s in self.list() if s.active and event in s.events]
+
+    @staticmethod
+    def _row_to_sub(row: tuple[Any, ...]) -> Subscription:
+        return Subscription(
+            id=row[0],
+            url=row[1],
+            secret=row[2],
+            events=json.loads(row[3]),
+            created_at=row[4],
+            active=bool(row[5]),
+        )

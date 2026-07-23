@@ -1,8 +1,8 @@
-"""Live coverage for outlook_cli.client.contacts.
+"""Live coverage for olx.client.contacts.
 
 The client only exposes list/search/get/resolve (no create), so the test
 contact is created directly via COM in ``contacts_test_folder`` rather than
-through ``outlook_cli`` itself.
+through ``olx`` itself.
 """
 
 from __future__ import annotations
@@ -11,13 +11,13 @@ import uuid
 
 import pytest
 
-from outlook_cli.client.contacts import (
+from olx.client.contacts import (
     get_contact,
     list_contacts,
     resolve_name,
     search_contacts,
 )
-from outlook_cli.constants import OL_CONTACT_ITEM
+from olx.constants import OL_CONTACT_ITEM
 
 pytestmark = pytest.mark.live
 

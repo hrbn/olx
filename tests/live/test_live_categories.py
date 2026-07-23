@@ -1,12 +1,12 @@
-"""Live coverage for outlook_cli.client.categories."""
+"""Live coverage for olx.client.categories."""
 
 from __future__ import annotations
 
 import pytest
 
-from outlook_cli.client.categories import list_categories, set_category
-from outlook_cli.client.folders import get_item_by_id
-from outlook_cli.constants import OL_MAIL_ITEM
+from olx.client.categories import list_categories, set_category
+from olx.client.folders import get_item_by_id
+from olx.constants import OL_MAIL_ITEM
 
 pytestmark = pytest.mark.live
 

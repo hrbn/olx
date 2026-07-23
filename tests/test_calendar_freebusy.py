@@ -1,4 +1,4 @@
-"""Tests for outlook_cli.client.calendar — get_free_busy / _decode_free_busy."""
+"""Tests for olx.client.calendar — get_free_busy / _decode_free_busy."""
 
 import datetime as dt
 import sys
@@ -11,8 +11,8 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_decode_free_busy_maps_status_codes():
-    from outlook_cli.client.calendar import _decode_free_busy
-    from outlook_cli.utils.formatting import to_iso
+    from olx.client.calendar import _decode_free_busy
+    from olx.utils.formatting import to_iso
 
     start = dt.datetime(2026, 7, 8, 0, 0)
     raw = "01234"
@@ -32,8 +32,8 @@ def test_decode_free_busy_maps_status_codes():
 
 
 def test_decode_free_busy_starts_at_requested_time_of_day():
-    from outlook_cli.client.calendar import _decode_free_busy
-    from outlook_cli.utils.formatting import to_iso
+    from olx.client.calendar import _decode_free_busy
+    from olx.utils.formatting import to_iso
 
     # raw is anchored at midnight; a 01:00 start should skip the first
     # two 30-minute blocks (00:00 and 00:30).
@@ -48,7 +48,7 @@ def test_decode_free_busy_starts_at_requested_time_of_day():
 
 
 def test_decode_free_busy_trims_to_requested_days():
-    from outlook_cli.client.calendar import _decode_free_busy
+    from olx.client.calendar import _decode_free_busy
 
     start = dt.datetime(2026, 7, 8, 0, 0)
     raw = "0" * 100
@@ -59,7 +59,7 @@ def test_decode_free_busy_trims_to_requested_days():
 
 
 def test_decode_free_busy_stops_at_end_of_raw_string():
-    from outlook_cli.client.calendar import _decode_free_busy
+    from olx.client.calendar import _decode_free_busy
 
     start = dt.datetime(2026, 7, 8, 0, 0)
     raw = "012"
@@ -90,8 +90,8 @@ class FakeNamespace:
 
 
 def test_get_free_busy_raises_when_unresolvable():
-    from outlook_cli.client.calendar import get_free_busy
-    from outlook_cli.errors import OutlookError
+    from olx.client.calendar import get_free_busy
+    from olx.errors import OutlookError
 
     namespace = FakeNamespace(FakeRecipient(resolved=False))
 
@@ -100,8 +100,8 @@ def test_get_free_busy_raises_when_unresolvable():
 
 
 def test_get_free_busy_raises_when_no_data_published():
-    from outlook_cli.client.calendar import get_free_busy
-    from outlook_cli.errors import OutlookError
+    from olx.client.calendar import get_free_busy
+    from olx.errors import OutlookError
 
     namespace = FakeNamespace(FakeRecipient(resolved=True, raw=""))
 
@@ -110,7 +110,7 @@ def test_get_free_busy_raises_when_no_data_published():
 
 
 def test_get_free_busy_returns_decoded_blocks():
-    from outlook_cli.client.calendar import get_free_busy
+    from olx.client.calendar import get_free_busy
 
     namespace = FakeNamespace(FakeRecipient(resolved=True, raw="000022220000"))
 

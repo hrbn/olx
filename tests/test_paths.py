@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from outlook_cli.errors import OutlookError
-from outlook_cli.utils.paths import validate_attachment_path, validate_output_dir
+from olx.errors import OutlookError
+from olx.utils.paths import validate_attachment_path, validate_output_dir
 
 
 def test_attachment_rejects_empty():

@@ -3,8 +3,8 @@
 import pytest
 from pydantic import ValidationError
 
-from outlook_cli.constants import IMPORTANCE_MAP
-from outlook_cli.schemas import (
+from olx.constants import IMPORTANCE_MAP
+from olx.schemas import (
     Importance,
     MeetingResponse,
     Recurrence,
@@ -31,7 +31,7 @@ def test_recurrence_accepts_enum_and_stores_plain_str():
 
 def test_client_maps_are_keyed_by_enum_values():
     """The CLI's choice enums and the COM maps must not drift apart."""
-    from outlook_cli.client.calendar import _MEETING_RESPONSE_MAP, _RECURRENCE_TYPE_MAP
+    from olx.client.calendar import _MEETING_RESPONSE_MAP, _RECURRENCE_TYPE_MAP
 
     assert set(IMPORTANCE_MAP) == {member.value for member in Importance}
     assert set(_RECURRENCE_TYPE_MAP) == {member.value for member in RecurrenceType}

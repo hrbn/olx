@@ -1,8 +1,8 @@
-# outlook-cli
+# olx
 
 Command line control of classic Microsoft Outlook on Windows through COM automation.
 
-`outlook-cli` exposes Outlook as a collection of CLI commands for mail, calendars, contacts, tasks, folders, rules, categories, and account settings. Commands return JSON by default for scripting, with optional Markdown output for interactive use.
+`olx` exposes Outlook as a collection of CLI commands for mail, calendars, contacts, tasks, folders, rules, categories, and account settings. Commands return JSON by default for scripting, with optional Markdown output for interactive use.
 
 ## Capabilities
 
@@ -30,20 +30,20 @@ Additional features:
 - Python 3.10 or later.
 - `pywin32` (installed automatically on Windows).
 
-Because `outlook-cli` uses Outlook COM automation, operational commands must run on Windows with classic Outlook.
+Because `olx` uses Outlook COM automation, operational commands must run on Windows with classic Outlook.
 
 ## Installation
 
 ### uv (recommended)
 
 ```bash
-uv tool install git+https://github.com/hrbn/outlook-cli
+uv tool install git+https://github.com/hrbn/olx
 ```
 
 ### pipx
 
 ```bash
-pipx install git+https://github.com/hrbn/outlook-cli
+pipx install git+https://github.com/hrbn/olx
 ```
 
 ### Virtual environment
@@ -53,7 +53,7 @@ If you are not using `uv` or `pipx`:
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
-pip install git+https://github.com/hrbn/outlook-cli
+pip install git+https://github.com/hrbn/olx
 ```
 
 Activation commands:
@@ -73,7 +73,7 @@ source .venv/Scripts/activate
 Without activating the environment:
 
 ```bash
-.venv\Scripts\outlook.exe --version
+.venv\Scripts\olx.exe --version
 ```
 
 ### Run without installing
@@ -81,18 +81,18 @@ Without activating the environment:
 Run directly with `uvx` or `pipx run`:
 
 ```bash
-uvx --from git+https://github.com/hrbn/outlook-cli outlook account whoami
-pipx run --spec git+https://github.com/hrbn/outlook-cli outlook account whoami
+uvx --from git+https://github.com/hrbn/olx olx account whoami
+pipx run --spec git+https://github.com/hrbn/olx olx account whoami
 ```
 
-This is useful for occasional use or when another executable named `outlook` is already on your `PATH`. For regular use, install the package instead.
+This is useful for occasional use or when another executable named `olx` is already on your `PATH`. For regular use, install the package instead.
 
 ## Agent skill
 
-`outlook-cli` includes an agent skill that teaches AI coding agents how to use the CLI. Install it with:
+`olx` includes an agent skill that teaches AI coding agents how to use the CLI. Install it with:
 
 ```bash
-npx skills add https://github.com/hrbn/outlook-cli
+npx skills add https://github.com/hrbn/olx
 ```
 
 By default, the skill is installed into the current project. Use `-g` to install it globally or `-a` to install it for specific agents.
@@ -101,27 +101,27 @@ Examples:
 
 ```bash
 # Install globally
-npx skills add -g https://github.com/hrbn/outlook-cli
+npx skills add -g https://github.com/hrbn/olx
 
 # Install only for Codex
-npx skills add -a codex https://github.com/hrbn/outlook-cli
+npx skills add -a codex https://github.com/hrbn/olx
 
 # Install only for Claude Code
-npx skills add -a claude-code https://github.com/hrbn/outlook-cli
+npx skills add -a claude-code https://github.com/hrbn/olx
 ```
 
 ### Development install
 
 ```bash
 uv sync --extra dev
-uv run outlook --help
+uv run olx --help
 ```
 
 Or:
 
 ```bash
 pip install -e ".[dev]"
-outlook --help
+olx --help
 ```
 
 ## Usage
@@ -129,31 +129,31 @@ outlook --help
 Show help:
 
 ```bash
-outlook --help
+olx --help
 ```
 
 Show version information:
 
 ```bash
-outlook --version
+olx --version
 ```
 
 Commands return JSON by default:
 
 ```bash
-outlook mail list --folder inbox --limit 10
+olx mail list --folder inbox --limit 10
 ```
 
 Render output as Markdown:
 
 ```bash
-outlook --markdown calendar list --start 2026-07-07 --end 2026-07-14
+olx --markdown calendar list --start 2026-07-07 --end 2026-07-14
 ```
 
 ### Command groups
 
 ```text
-outlook <group> <command>
+olx <group> <command>
 ```
 
 | Group | Commands |
@@ -167,53 +167,53 @@ outlook <group> <command>
 | `rules` | list, toggle |
 | `account` | whoami, ooo, mailboxes, open-mailbox |
 
-See `outlook <group> <command> --help` or [docs/commands.md](./docs/commands.md) for complete documentation.
+See `olx <group> <command> --help` or [docs/commands.md](./docs/commands.md) for complete documentation.
 
 ## Examples
 
 List unread mail:
 
 ```bash
-outlook mail list --folder inbox --unread-only --limit 25
+olx mail list --folder inbox --unread-only --limit 25
 ```
 
 Search mail:
 
 ```bash
-outlook mail search "quarterly planning" --folder inbox --scope subject_body
+olx mail search "quarterly planning" --folder inbox --scope subject_body
 ```
 
 Fetch a message without the body:
 
 ```bash
-outlook mail get ENTRY_ID --no-body
+olx mail get ENTRY_ID --no-body
 ```
 
 Save all attachments:
 
 ```bash
-outlook mail attachments save ENTRY_ID ./attachments
+olx mail attachments save ENTRY_ID ./attachments
 ```
 
 Fetch a whole conversation thread:
 
 ```bash
-outlook mail thread ENTRY_ID
+olx mail thread ENTRY_ID
 ```
 
 Send a message:
 
 ```bash
-outlook mail send \
+olx mail send \
   --to person@example.com \
   --subject "Hello" \
-  --body "Hi from outlook-cli"
+  --body "Hi from olx"
 ```
 
 Save a draft:
 
 ```bash
-outlook mail send \
+olx mail send \
   --to person@example.com \
   --subject "Draft" \
   --body "Not sent yet" \
@@ -223,17 +223,17 @@ outlook mail send \
 Edit and send a draft:
 
 ```bash
-outlook mail drafts edit ENTRY_ID \
+olx mail drafts edit ENTRY_ID \
   --subject "Revised subject" \
   --body "Updated text"
 
-outlook mail drafts send ENTRY_ID
+olx mail drafts send ENTRY_ID
 ```
 
 List upcoming events:
 
 ```bash
-outlook calendar list \
+olx calendar list \
   --start 2026-07-07 \
   --end 2026-07-14 \
   --limit 20
@@ -242,7 +242,7 @@ outlook calendar list \
 Create a meeting:
 
 ```bash
-outlook calendar create \
+olx calendar create \
   --subject "Planning" \
   --start 2026-07-07T14:00:00 \
   --end 2026-07-07T14:30:00 \
@@ -252,36 +252,88 @@ outlook calendar create \
 Check free/busy before scheduling:
 
 ```bash
-outlook calendar freebusy person@example.com --start 2026-07-07T09:00:00 --days 1
+olx calendar freebusy person@example.com --start 2026-07-07T09:00:00 --days 1
 ```
 
 Resolve a contact:
 
 ```bash
-outlook contacts resolve "Jane Doe"
+olx contacts resolve "Jane Doe"
 ```
 
 Show the active mailbox:
 
 ```bash
-outlook account whoami
+olx account whoami
 ```
 
 Show or set out-of-office status:
 
 ```bash
-outlook account ooo
-outlook account ooo --on
-outlook account ooo --off
+olx account ooo
+olx account ooo --on
+olx account ooo --off
 ```
 
 List and open a shared mailbox:
 
 ```bash
-outlook account mailboxes
-outlook account open-mailbox shared@example.com
-outlook mail list --folder "Shared Mailbox/Inbox"
+olx account mailboxes
+olx account open-mailbox shared@example.com
+olx mail list --folder "Shared Mailbox/Inbox"
 ```
+
+## API server
+
+For programmatic/external access, the same functionality is available over
+HTTP, with webhook notifications when new mail arrives.
+
+Install the server extra and start it:
+
+```bash
+uv tool install "olx[server]"
+set OLX_API_KEY=change-me
+olx serve --host 127.0.0.1 --port 8742
+```
+
+Every CLI command has an equivalent REST endpoint (`olx mail list` ->
+`GET /mail`, `olx mail send` -> `POST /mail/send`, etc.) — see the
+auto-generated docs at `http://127.0.0.1:8742/docs` once the server is
+running. All routes except `/health` require an `X-API-Key` header matching
+`OLX_API_KEY`.
+
+```bash
+curl -H "X-API-Key: change-me" "http://127.0.0.1:8742/mail?folder=inbox&limit=5"
+```
+
+### Webhooks
+
+Register a URL to receive a `mail.received` event whenever new mail lands in
+the Inbox or one of its subfolders:
+
+```bash
+curl -X POST http://127.0.0.1:8742/webhooks \
+  -H "X-API-Key: change-me" -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com/hooks/olx", "events": ["mail.received"]}'
+```
+
+The response includes a `secret`, shown only at creation time. Each
+delivery is a signed `POST` — verify it by recomputing the signature over
+the raw request body:
+
+```
+X-Olx-Signature: sha256=<hmac-sha256 of the body, keyed with your secret>
+```
+
+Deliveries are retried with backoff (immediate, then +2s, then +8s) before
+being dropped. Subscriptions persist in a SQLite file (`OLX_API_DB`
+env var, default `%LOCALAPPDATA%\olx\webhooks.db`) and survive
+server restarts.
+
+New mail is detected by polling the Inbox and its subfolders (default
+every 15s), not an instant push — set OLX_POLL_INTERVAL or pass
+`olx serve --poll-interval <seconds>` to tune the latency/overhead
+trade-off.
 
 ## Development
 
@@ -300,7 +352,7 @@ uv run pytest
 Run the CLI from source:
 
 ```bash
-uv run outlook --help
+uv run olx --help
 ```
 
 ## Notes
