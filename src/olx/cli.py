@@ -17,11 +17,12 @@ Options that accept several values are repeatable, one flag per value::
 from __future__ import annotations
 
 from contextvars import ContextVar
+from importlib.metadata import version as _package_version
 from typing import Annotated, Any, Callable, Optional
 
 import typer
 
-from olx import REPOSITORY_URL, __version__
+from olx import REPOSITORY_URL
 from olx.schemas import (
     Importance,
     MeetingResponse,
@@ -113,7 +114,7 @@ def _print_version(context: typer.Context, should_print: bool) -> None:
     """Eager ``--version`` handler: print and exit before a command is required."""
     if not should_print or context.resilient_parsing:
         return
-    typer.echo(f"olx {__version__}")
+    typer.echo(f"olx {_package_version('olx')}")
     typer.echo(REPOSITORY_URL)
     raise typer.Exit()
 

@@ -4,7 +4,6 @@ build-backend = "uv_build"
 
 [project]
 name = "olx"
-# Keep in sync with olx.__version__; tests/test_version.py enforces it.
 version = "0.5.0"
 description = "Automate Outlook on Windows via COM Interop. CLI with optional API/webhook server."
 readme = "README.md"
@@ -42,3 +41,8 @@ environments = ["sys_platform == 'win32'"]
 
 [tool.uv.build-backend]
 module-name = "olx"
+
+[dependency-groups]
+dev = [
+    "coverage>=7.15.2",
+]

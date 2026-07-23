@@ -101,11 +101,13 @@ def test_unknown_group_errors():
 
 
 def test_version_prints_version_and_repository_url():
-    from olx import REPOSITORY_URL, __version__
+    from importlib.metadata import version
+
+    from olx import REPOSITORY_URL
 
     result = runner.invoke(cli.app, ["--version"])
     assert result.exit_code == 0
-    assert result.stdout.splitlines() == [f"olx {__version__}", REPOSITORY_URL]
+    assert result.stdout.splitlines() == [f"olx {version('olx')}", REPOSITORY_URL]
 
 
 def test_version_is_eager_and_skips_the_command():
