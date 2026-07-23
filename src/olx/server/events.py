@@ -71,6 +71,10 @@ def _iter_watched_folders(inbox: Any, depth: int = 0) -> Iterator[Any]:
     try:
         subfolders = list(inbox.Folders)
     except Exception:
+        logger.exception(
+            "Failed listing subfolders of %r; new mail under this subtree will not be detected",
+            getattr(inbox, "Name", "?"),
+        )
         return
     for sub in subfolders:
         yield from _iter_watched_folders(sub, depth + 1)

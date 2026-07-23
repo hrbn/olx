@@ -13,7 +13,7 @@ import hashlib
 import hmac
 import json
 
-import httpx
+import httpx2 as httpx
 
 from olx.server.webhooks import dispatcher
 from olx.server.webhooks.store import WebhookStore

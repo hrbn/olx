@@ -105,6 +105,9 @@ class ComWorker:
                 last_poll = self._maybe_poll(last_poll)
                 continue
             self._run_operation(operation, future)
+            last_poll = self._maybe_poll(last_poll)
+
+        self._drain_queue()
 
         if self._connection is not None:
             try:
@@ -113,6 +116,17 @@ class ComWorker:
                 logger.exception("Error tearing down COM connection on shutdown")
             self._connection = None
             self.connected = False
+
+    def _drain_queue(self) -> None:
+        """Fail any operations still queued (but not yet dispatched) at
+        shutdown, so their callers do not hang forever awaiting the future."""
+        while True:
+            try:
+                _, future = self._queue.get_nowait()
+            except queue.Empty:
+                return
+            if not future.done():
+                future.set_exception(WorkerStopped("COM worker is shutting down"))
 
     def _maybe_poll(self, last_poll: float) -> float:
         if not (self.connected and self.on_poll is not None):

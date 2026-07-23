@@ -17,7 +17,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
-import httpx
+import httpx2 as httpx
 
 from olx.server.webhooks.store import WebhookStore
 
@@ -64,6 +64,9 @@ async def _deliver_with_retry(url: str, secret: str, body: bytes) -> None:
     )
 
 
+_background_tasks: set[asyncio.Task] = set()
+
+
 def dispatch_event(store: WebhookStore, event: str, data: dict[str, Any]) -> None:
     """Fan ``event`` out to every active matching subscription."""
     payload = {
@@ -73,4 +76,6 @@ def dispatch_event(store: WebhookStore, event: str, data: dict[str, Any]) -> Non
     }
     body = json.dumps(payload, default=str).encode("utf-8")
     for sub in store.list_active_for_event(event):
-        asyncio.create_task(_deliver_with_retry(sub.url, sub.secret, body))
+        task = asyncio.create_task(_deliver_with_retry(sub.url, sub.secret, body))
+        _background_tasks.add(task)
+        task.add_done_callback(_background_tasks.discard)
