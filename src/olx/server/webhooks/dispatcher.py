@@ -75,7 +75,7 @@ def dispatch_event(store: WebhookStore, event: str, data: dict[str, Any]) -> Non
         "data": data,
     }
     body = json.dumps(payload, default=str).encode("utf-8")
-    for sub in store.list_active_for_event(event):
+    for sub in store.list_active_for_event(event, data.get("folder")):
         task = asyncio.create_task(_deliver_with_retry(sub.url, sub.secret, body))
         _background_tasks.add(task)
         task.add_done_callback(_background_tasks.discard)

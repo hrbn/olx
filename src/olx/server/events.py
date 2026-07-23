@@ -1,4 +1,6 @@
-"""Polls the Inbox and its subfolders for new mail.
+"""Polls watched folders for new mail: the Inbox tree by default, or
+exactly the folders named by active webhook subscriptions once any
+subscription names one.
 
 An earlier design used COM events (``Items.ItemAdd`` via
 ``win32com.client.WithEvents``) for instant push notification. Verified
@@ -22,7 +24,7 @@ import datetime as dt
 import logging
 from typing import Any, Callable, Iterator
 
-from olx.client.folders import _safe_get
+from olx.client.folders import _safe_get, resolve_folder
 from olx.constants import OL_CLASS_MAIL, OL_CLASS_MEETING_REQUEST, OL_FOLDER_INBOX
 from olx.utils.formatting import to_iso
 
@@ -86,11 +88,21 @@ def _naive(value: Any) -> dt.datetime | None:
     return value.replace(tzinfo=None) if hasattr(value, "tzinfo") else value
 
 
-class NewMailPoller:
-    """Periodically scans the Inbox + subfolders for mail received since the last poll."""
+WatchedFoldersFn = Callable[[], "set[str]"]
 
-    def __init__(self, notify: NotifyFn) -> None:
+
+class NewMailPoller:
+    """Periodically scans watched folders for mail received since the last poll.
+
+    By default (no subscription names any folder) it watches the Inbox +
+    its subfolders. As soon as any active subscription names folders (see
+    ``WebhookCreateRequest.folders``), it watches exactly the union of
+    those named folders instead of the Inbox tree.
+    """
+
+    def __init__(self, notify: NotifyFn, watched_folders: WatchedFoldersFn | None = None) -> None:
         self._notify = notify
+        self._watched_folders = watched_folders or (lambda: set())
         self._high_water: dt.datetime | None = None
         self._notified_ids: set[str] = set()
 
@@ -100,42 +112,57 @@ class NewMailPoller:
         self._high_water = dt.datetime.now()
         self._notified_ids.clear()
 
+    def _watch_roots(self, namespace: Any) -> list[Any]:
+        requested = self._watched_folders()
+        if not requested:
+            return [namespace.GetDefaultFolder(OL_FOLDER_INBOX)]
+
+        roots: dict[Any, Any] = {}
+        for path in requested:
+            try:
+                folder = resolve_folder(namespace, path)
+            except Exception:
+                logger.exception("Failed resolving watched folder %r; skipping", path)
+                continue
+            roots.setdefault(_safe_get(folder, "EntryID", path), folder)
+        return list(roots.values())
+
     def poll(self, namespace: Any) -> None:
         if self._high_water is None:
             self.reset()
             return
 
-        inbox = namespace.GetDefaultFolder(OL_FOLDER_INBOX)
         newest_seen = self._high_water
         query_from = self._high_water - _QUERY_LOOKBACK
         restrict = f"[ReceivedTime] >= '{query_from.strftime('%m/%d/%Y %I:%M %p')}'"
 
-        for folder in _iter_watched_folders(inbox):
-            try:
-                path = _folder_path(folder)
-                items = folder.Items
-                items.Sort("[ReceivedTime]", True)
-                for item in items.Restrict(restrict):
-                    cls = _safe_get(item, "Class")
-                    if cls not in (OL_CLASS_MAIL, OL_CLASS_MEETING_REQUEST):
-                        continue
-                    received = _naive(_safe_get(item, "ReceivedTime"))
-                    if received is not None and received <= self._high_water:
-                        continue
-                    entry_id = _safe_get(item, "EntryID")
-                    if entry_id in self._notified_ids:
-                        continue
-                    if received is not None and received > newest_seen:
-                        newest_seen = received
-                    self._notified_ids.add(entry_id)
-                    try:
-                        payload = build_mail_event_payload(item, path)
-                    except Exception:
-                        logger.exception("Failed building mail.received payload")
-                        continue
-                    self._notify("mail.received", payload)
-            except Exception:
-                logger.exception("Failed polling folder %r for new mail", getattr(folder, "Name", "?"))
+        for root in self._watch_roots(namespace):
+            for folder in _iter_watched_folders(root):
+                try:
+                    path = _folder_path(folder)
+                    items = folder.Items
+                    items.Sort("[ReceivedTime]", True)
+                    for item in items.Restrict(restrict):
+                        cls = _safe_get(item, "Class")
+                        if cls not in (OL_CLASS_MAIL, OL_CLASS_MEETING_REQUEST):
+                            continue
+                        received = _naive(_safe_get(item, "ReceivedTime"))
+                        if received is not None and received <= self._high_water:
+                            continue
+                        entry_id = _safe_get(item, "EntryID")
+                        if entry_id in self._notified_ids:
+                            continue
+                        if received is not None and received > newest_seen:
+                            newest_seen = received
+                        self._notified_ids.add(entry_id)
+                        try:
+                            payload = build_mail_event_payload(item, path)
+                        except Exception:
+                            logger.exception("Failed building mail.received payload")
+                            continue
+                        self._notify("mail.received", payload)
+                except Exception:
+                    logger.exception("Failed polling folder %r for new mail", getattr(folder, "Name", "?"))
 
         self._high_water = newest_seen
         if len(self._notified_ids) > _MAX_NOTIFIED_IDS:

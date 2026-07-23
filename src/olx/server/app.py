@@ -56,7 +56,7 @@ async def _lifespan(app: FastAPI):
         # where dispatch_event's asyncio.create_task calls are valid.
         loop.call_soon_threadsafe(dispatch_event, store, event, data)
 
-    poller = NewMailPoller(notify)
+    poller = NewMailPoller(notify, watched_folders=store.distinct_folders)
 
     def on_connected() -> None:
         # Resets the high-water mark so a (re)connect doesn't replay old

@@ -59,3 +59,27 @@ def test_to_dict_omits_secret_by_default(tmp_path):
 
     assert "secret" not in sub.to_dict()
     assert sub.to_dict(include_secret=True)["secret"] == sub.secret
+
+
+def test_folders_defaults_to_empty_meaning_any_folder(tmp_path):
+    store = WebhookStore(tmp_path / "webhooks.db")
+    sub = store.create(url="https://example.com/hook", events=["mail.received"])
+
+    assert sub.folders == []
+    assert sub.to_dict()["folders"] == []
+
+
+def test_list_active_for_event_filters_by_folder(tmp_path):
+    store = WebhookStore(tmp_path / "webhooks.db")
+    store.create(url="https://example.com/any", events=["mail.received"])
+    store.create(
+        url="https://example.com/scoped",
+        events=["mail.received"],
+        folders=["Inbox/Projects"],
+    )
+
+    matches = store.list_active_for_event("mail.received", "Inbox/Projects")
+    assert {s.url for s in matches} == {"https://example.com/any", "https://example.com/scoped"}
+
+    matches = store.list_active_for_event("mail.received", "Inbox/Other")
+    assert {s.url for s in matches} == {"https://example.com/any"}

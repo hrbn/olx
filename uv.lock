@@ -217,9 +217,6 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
-dev = [
-    { name = "pytest" },
-]
 server = [
     { name = "fastapi" },
     { name = "httpx2" },
@@ -229,6 +226,7 @@ server = [
 [package.dev-dependencies]
 dev = [
     { name = "coverage" },
+    { name = "pytest" },
 ]
 
 [package.metadata]
@@ -236,15 +234,17 @@ requires-dist = [
     { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.110" },
     { name = "httpx2", marker = "extra == 'server'", specifier = ">=2.7" },
     { name = "pydantic", specifier = ">=2.6" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "pywin32", marker = "sys_platform == 'win32'", specifier = ">=306" },
     { name = "typer", specifier = ">=0.12" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'server'", specifier = ">=0.29" },
 ]
-provides-extras = ["dev", "server"]
+provides-extras = ["server"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "coverage", specifier = ">=7.15.2" }]
+dev = [
+    { name = "coverage", specifier = ">=7.15.2" },
+    { name = "pytest", specifier = ">=9.1.1" },
+]
 
 [[package]]
 name = "packaging"

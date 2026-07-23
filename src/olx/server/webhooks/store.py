@@ -34,6 +34,7 @@ class Subscription:
     events: list[str]
     created_at: str
     active: bool
+    folders: list[str]
 
     def to_dict(self, include_secret: bool = False) -> dict[str, Any]:
         data = {
@@ -42,6 +43,7 @@ class Subscription:
             "events": self.events,
             "created_at": self.created_at,
             "active": self.active,
+            "folders": self.folders,
         }
         if include_secret:
             data["secret"] = self.secret
@@ -64,13 +66,20 @@ class WebhookStore:
                 secret TEXT NOT NULL,
                 events TEXT NOT NULL,
                 created_at TEXT NOT NULL,
-                active INTEGER NOT NULL DEFAULT 1
+                active INTEGER NOT NULL DEFAULT 1,
+                folders TEXT NOT NULL DEFAULT '[]'
             )
             """
         )
         self._conn.commit()
 
-    def create(self, url: str, events: list[str], secret: str | None = None) -> Subscription:
+    def create(
+        self,
+        url: str,
+        events: list[str],
+        secret: str | None = None,
+        folders: list[str] | None = None,
+    ) -> Subscription:
         sub = Subscription(
             id=str(uuid.uuid4()),
             url=url,
@@ -78,12 +87,21 @@ class WebhookStore:
             events=events,
             created_at=datetime.now(timezone.utc).isoformat(),
             active=True,
+            folders=folders or [],
         )
         with self._lock:
             self._conn.execute(
-                "INSERT INTO subscriptions (id, url, secret, events, created_at, active) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (sub.id, sub.url, sub.secret, json.dumps(sub.events), sub.created_at, int(sub.active)),
+                "INSERT INTO subscriptions (id, url, secret, events, created_at, active, folders) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    sub.id,
+                    sub.url,
+                    sub.secret,
+                    json.dumps(sub.events),
+                    sub.created_at,
+                    int(sub.active),
+                    json.dumps(sub.folders),
+                ),
             )
             self._conn.commit()
         return sub
@@ -91,7 +109,7 @@ class WebhookStore:
     def list(self) -> list[Subscription]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT id, url, secret, events, created_at, active "
+                "SELECT id, url, secret, events, created_at, active, folders "
                 "FROM subscriptions ORDER BY created_at"
             ).fetchall()
         return [self._row_to_sub(row) for row in rows]
@@ -99,7 +117,7 @@ class WebhookStore:
     def get(self, sub_id: str) -> Subscription | None:
         with self._lock:
             row = self._conn.execute(
-                "SELECT id, url, secret, events, created_at, active "
+                "SELECT id, url, secret, events, created_at, active, folders "
                 "FROM subscriptions WHERE id = ?",
                 (sub_id,),
             ).fetchone()
@@ -111,8 +129,19 @@ class WebhookStore:
             self._conn.commit()
         return cur.rowcount > 0
 
-    def list_active_for_event(self, event: str) -> list[Subscription]:
-        return [s for s in self.list() if s.active and event in s.events]
+    def distinct_folders(self) -> set[str]:
+        """Folder paths named by any active subscription, for the poller
+        to watch in addition to the Inbox tree it always watches."""
+        return {folder for sub in self.list() if sub.active for folder in sub.folders}
+
+    def list_active_for_event(self, event: str, folder: str | None = None) -> list[Subscription]:
+        return [
+            s
+            for s in self.list()
+            if s.active
+            and event in s.events
+            and (not s.folders or folder is None or folder in s.folders)
+        ]
 
     @staticmethod
     def _row_to_sub(row: tuple[Any, ...]) -> Subscription:
@@ -123,4 +152,5 @@ class WebhookStore:
             events=json.loads(row[3]),
             created_at=row[4],
             active=bool(row[5]),
+            folders=json.loads(row[6]),
         )

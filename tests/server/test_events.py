@@ -157,3 +157,54 @@ def test_reset_clears_dedup_state():
     poller.reset()
 
     assert poller._notified_ids == set()
+
+
+def test_poll_watches_only_requested_folders_when_specified(monkeypatch):
+    now = dt.datetime.now()
+    inbox_item = _FakeItem("inbox-item", now + dt.timedelta(seconds=5))
+    inbox = _FakeFolder("Inbox", items=[inbox_item])
+
+    other_item = _FakeItem("other-item", now + dt.timedelta(seconds=5))
+    other = _FakeFolder("Projects", items=[other_item])
+    namespace = _FakeNamespace(inbox)
+
+    from olx.server import events as events_module
+
+    monkeypatch.setattr(events_module, "resolve_folder", lambda ns, path: other)
+
+    notified = []
+    poller = NewMailPoller(
+        notify=lambda event, payload: notified.append(payload),
+        watched_folders=lambda: {"Sent Items/Projects"},
+    )
+    poller.reset()
+    poller.poll(namespace)
+
+    # Once any subscription names folders, the Inbox is no longer watched
+    # implicitly — only the requested folders are.
+    entry_ids = {p["entry_id"] for p in notified}
+    assert entry_ids == {"other-item"}
+
+
+def test_poll_skips_unresolvable_watched_folder(monkeypatch):
+    now = dt.datetime.now()
+    inbox_item = _FakeItem("inbox-item", now + dt.timedelta(seconds=5))
+    inbox = _FakeFolder("Inbox", items=[inbox_item])
+    namespace = _FakeNamespace(inbox)
+
+    from olx.server import events as events_module
+
+    def _raise(ns, path):
+        raise RuntimeError(f"not found: {path}")
+
+    monkeypatch.setattr(events_module, "resolve_folder", _raise)
+
+    notified = []
+    poller = NewMailPoller(
+        notify=lambda event, payload: notified.append(payload),
+        watched_folders=lambda: {"Nonexistent/Folder"},
+    )
+    poller.reset()
+    poller.poll(namespace)  # must not raise; the folder just fails to resolve
+
+    assert notified == []

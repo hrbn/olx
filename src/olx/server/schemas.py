@@ -133,3 +133,6 @@ class WebhookCreateRequest(BaseModel):
     url: HttpUrl
     events: list[str] = Field(default_factory=lambda: ["mail.received"])
     secret: Optional[str] = None
+    # Empty/omitted means "any folder" — the subscription isn't scoped and
+    # matches events from every watched folder.
+    folders: list[str] = Field(default_factory=list)
