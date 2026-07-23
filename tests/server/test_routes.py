@@ -178,10 +178,58 @@ def test_whoami(client, auth_headers, recorded):
     assert ("account", "whoami") in recorded
 
 
+def test_list_mailboxes(client, auth_headers, recorded):
+    resp = client.get("/account/mailboxes", headers=auth_headers)
+    assert resp.status_code == 200
+    assert ("account", "list_mailboxes") in recorded
+
+
+def test_open_mailbox(client, auth_headers, recorded):
+    resp = client.post("/account/open-mailbox", headers=auth_headers, json={"email": "shared@example.com"})
+    assert resp.status_code == 200
+    assert recorded[("account", "open_shared_mailbox")]["email"] == "shared@example.com"
+
+
+def test_get_ooo(client, auth_headers, recorded):
+    resp = client.get("/account/ooo", headers=auth_headers)
+    assert resp.status_code == 200
+    assert ("account", "get_out_of_office") in recorded
+
+
 def test_set_ooo(client, auth_headers, recorded):
     resp = client.put("/account/ooo", headers=auth_headers, json={"enabled": True})
     assert resp.status_code == 200
     assert recorded[("account", "set_out_of_office")]["enabled"] is True
+
+
+def test_free_busy(client, auth_headers, recorded):
+    resp = client.get(
+        "/calendar/freebusy",
+        headers=auth_headers,
+        params={"email": "a@b.com", "start": "2026-08-01T00:00:00"},
+    )
+    assert resp.status_code == 200
+    assert recorded[("calendar", "get_free_busy")]["email"] == "a@b.com"
+
+
+def test_get_event(client, auth_headers, recorded):
+    resp = client.get("/calendar/abc123", headers=auth_headers)
+    assert resp.status_code == 200
+    assert recorded[("calendar", "get_event")]["entry_id"] == "abc123"
+
+
+def test_update_event(client, auth_headers, recorded):
+    resp = client.patch("/calendar/abc123", headers=auth_headers, json={"subject": "Updated"})
+    assert resp.status_code == 200
+    kwargs = recorded[("calendar", "update_event")]
+    assert kwargs["entry_id"] == "abc123"
+    assert kwargs["subject"] == "Updated"
+
+
+def test_delete_event(client, auth_headers, recorded):
+    resp = client.delete("/calendar/abc123", headers=auth_headers)
+    assert resp.status_code == 200
+    assert recorded[("calendar", "delete_event")]["entry_id"] == "abc123"
 
 
 def test_create_and_list_webhook(client, auth_headers):
