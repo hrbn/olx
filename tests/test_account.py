@@ -1,4 +1,4 @@
-"""Tests for outlook_cli.client.account — list_mailboxes/open_shared_mailbox."""
+"""Tests for olx.client.account — list_mailboxes/open_shared_mailbox."""
 
 import sys
 
@@ -47,7 +47,7 @@ class FakeNamespace:
 
 
 def test_list_mailboxes_flags_default_store():
-    from outlook_cli.client.account import list_mailboxes
+    from olx.client.account import list_mailboxes
 
     default_store = FakeStore("My Mailbox", "default-id")
     shared_store = FakeStore("Shared Mailbox", "shared-id")
@@ -62,8 +62,8 @@ def test_list_mailboxes_flags_default_store():
 
 
 def test_open_shared_mailbox_raises_when_unresolvable():
-    from outlook_cli.client.account import open_shared_mailbox
-    from outlook_cli.errors import OutlookError
+    from olx.client.account import open_shared_mailbox
+    from olx.errors import OutlookError
 
     default_store = FakeStore("My Mailbox", "default-id")
     namespace = FakeNamespace(
@@ -75,8 +75,8 @@ def test_open_shared_mailbox_raises_when_unresolvable():
 
 
 def test_open_shared_mailbox_wraps_permission_error():
-    from outlook_cli.client.account import open_shared_mailbox
-    from outlook_cli.errors import OutlookError
+    from olx.client.account import open_shared_mailbox
+    from olx.errors import OutlookError
 
     default_store = FakeStore("My Mailbox", "default-id")
     namespace = FakeNamespace(
@@ -115,7 +115,7 @@ class FakeOooNamespace:
 
 
 def test_set_out_of_office_rereads_state_after_writing():
-    from outlook_cli.client.account import set_out_of_office
+    from olx.client.account import set_out_of_office
 
     accessor = FakePropertyAccessor(value=False)
     namespace = FakeOooNamespace(accessor)
@@ -127,8 +127,8 @@ def test_set_out_of_office_rereads_state_after_writing():
 
 
 def test_set_out_of_office_wraps_write_failure():
-    from outlook_cli.client.account import set_out_of_office
-    from outlook_cli.errors import OutlookError
+    from olx.client.account import set_out_of_office
+    from olx.errors import OutlookError
 
     accessor = FakePropertyAccessor(set_error=RuntimeError("not supported on this store"))
     namespace = FakeOooNamespace(accessor)
@@ -138,7 +138,7 @@ def test_set_out_of_office_wraps_write_failure():
 
 
 def test_open_shared_mailbox_returns_summary_on_success():
-    from outlook_cli.client.account import open_shared_mailbox
+    from olx.client.account import open_shared_mailbox
 
     default_store = FakeStore("My Mailbox", "default-id")
     shared_store = FakeStore("Shared Mailbox", "shared-id")

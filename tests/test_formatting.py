@@ -3,7 +3,7 @@
 import datetime as dt
 import json
 
-from outlook_cli.utils.formatting import format_response, to_iso, truncate
+from olx.utils.formatting import format_response, to_iso, truncate
 
 
 def test_to_iso_relabels_fake_utc_as_local():

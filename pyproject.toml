@@ -3,10 +3,10 @@ requires = ["uv_build>=0.10.7,<0.11.0"]
 build-backend = "uv_build"
 
 [project]
-name = "outlook-cli"
-# Keep in sync with outlook_cli.__version__; tests/test_version.py enforces it.
+name = "olx"
+# Keep in sync with olx.__version__; tests/test_version.py enforces it.
 version = "0.4.0"
-description = "CLI for automating Outlook on Windows via COM Interop."
+description = "Automate Outlook on Windows via COM Interop. CLI with optional API/webhook server."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -21,20 +21,24 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/hrbn/outlook-cli"
+Homepage = "https://github.com/hrbn/olx"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+server = ["fastapi>=0.110", "uvicorn[standard]>=0.29", "httpx>=0.27"]
 
 # docs/commands.md is generated from the Typer app. PYTHONUTF8=1 is required on
 # Windows, where the generator otherwise writes the file in the ANSI codepage:
-#   PYTHONUTF8=1 uv run typer outlook_cli.cli utils docs --name outlook --output docs/commands.md
+#   PYTHONUTF8=1 uv run typer olx.cli utils docs --name olx --output docs/commands.md
 
 [project.scripts]
-outlook = "outlook_cli.cli:main"
+olx = "olx.cli:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+[tool.uv]
+environments = ["sys_platform == 'win32'"]
+
 [tool.uv.build-backend]
-module-name = "outlook_cli"
+module-name = "olx"

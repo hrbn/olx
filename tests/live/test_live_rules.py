@@ -1,6 +1,6 @@
-"""Live coverage for outlook_cli.client.rules.
+"""Live coverage for olx.client.rules.
 
-``outlook_cli`` doesn't expose rule creation, so the throwaway rule used to
+``olx`` doesn't expose rule creation, so the throwaway rule used to
 test ``toggle_rule`` is built directly via COM: a receive rule whose only
 condition is "Subject contains <random UUID>", which can never match real
 mail, so it is inert even while briefly enabled. Removing a rule from the
@@ -14,8 +14,8 @@ import uuid
 
 import pytest
 
-from outlook_cli.client.rules import list_rules, toggle_rule
-from outlook_cli.errors import OutlookError
+from olx.client.rules import list_rules, toggle_rule
+from olx.errors import OutlookError
 
 pytestmark = pytest.mark.live
 

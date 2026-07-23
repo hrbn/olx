@@ -1,4 +1,4 @@
-"""Tests for outlook_cli.client.folders — rename/move/delete/empty."""
+"""Tests for olx.client.folders — rename/move/delete/empty."""
 
 import sys
 
@@ -49,7 +49,7 @@ def _make_namespace():
     subfolder ("Custom") and an "Archive" folder under the mailbox root,
     matching the shape ``resolve_folder`` expects.
     """
-    from outlook_cli.constants import DEFAULT_FOLDER_MAP
+    from olx.constants import DEFAULT_FOLDER_MAP
 
     store_root = FakeFolder("Mailbox", "root-id")
     inbox = FakeFolder("Inbox", "inbox-id", parent=store_root)
@@ -62,7 +62,7 @@ def _make_namespace():
         # Every default folder maps to a distinct fake folder, except
         # Inbox which must be the real ``inbox`` object above so the
         # path-walk fallback (``GetDefaultFolder(INBOX).Parent``) works.
-        from outlook_cli.constants import OL_FOLDER_INBOX
+        from olx.constants import OL_FOLDER_INBOX
 
         if folder_id == OL_FOLDER_INBOX:
             default_folders[folder_id] = inbox
@@ -84,7 +84,7 @@ def _make_namespace():
 
 
 def test_is_default_folder_true_for_inbox():
-    from outlook_cli.client.folders import _is_default_folder
+    from olx.client.folders import _is_default_folder
 
     namespace, _custom, _archive, inbox = _make_namespace()
 
@@ -92,7 +92,7 @@ def test_is_default_folder_true_for_inbox():
 
 
 def test_is_default_folder_false_for_custom_folder():
-    from outlook_cli.client.folders import _is_default_folder
+    from olx.client.folders import _is_default_folder
 
     namespace, custom, _archive, _inbox = _make_namespace()
 
@@ -100,8 +100,8 @@ def test_is_default_folder_false_for_custom_folder():
 
 
 def test_rename_folder_refuses_default_folder():
-    from outlook_cli.client.folders import rename_folder
-    from outlook_cli.errors import OutlookError
+    from olx.client.folders import rename_folder
+    from olx.errors import OutlookError
 
     namespace, _custom, _archive, _inbox = _make_namespace()
 
@@ -110,7 +110,7 @@ def test_rename_folder_refuses_default_folder():
 
 
 def test_rename_folder_renames_custom_folder():
-    from outlook_cli.client.folders import rename_folder
+    from olx.client.folders import rename_folder
 
     namespace, custom, _archive, _inbox = _make_namespace()
 
@@ -126,8 +126,8 @@ def test_rename_folder_renames_custom_folder():
 
 
 def test_move_folder_refuses_default_folder():
-    from outlook_cli.client.folders import move_folder
-    from outlook_cli.errors import OutlookError
+    from olx.client.folders import move_folder
+    from olx.errors import OutlookError
 
     namespace, _custom, _archive, _inbox = _make_namespace()
 
@@ -136,7 +136,7 @@ def test_move_folder_refuses_default_folder():
 
 
 def test_move_folder_moves_custom_folder():
-    from outlook_cli.client.folders import move_folder
+    from olx.client.folders import move_folder
 
     namespace, custom, archive, _inbox = _make_namespace()
 
@@ -148,8 +148,8 @@ def test_move_folder_moves_custom_folder():
 
 
 def test_delete_folder_refuses_default_folder():
-    from outlook_cli.client.folders import delete_folder
-    from outlook_cli.errors import OutlookError
+    from olx.client.folders import delete_folder
+    from olx.errors import OutlookError
 
     namespace, _custom, _archive, _inbox = _make_namespace()
 
@@ -158,7 +158,7 @@ def test_delete_folder_refuses_default_folder():
 
 
 def test_delete_folder_deletes_custom_folder():
-    from outlook_cli.client.folders import delete_folder
+    from olx.client.folders import delete_folder
 
     namespace, custom, _archive, _inbox = _make_namespace()
 
@@ -169,7 +169,7 @@ def test_delete_folder_deletes_custom_folder():
 
 
 def test_empty_folder_deletes_every_item():
-    from outlook_cli.client.folders import empty_folder
+    from olx.client.folders import empty_folder
 
     namespace, custom, _archive, _inbox = _make_namespace()
 
@@ -180,7 +180,7 @@ def test_empty_folder_deletes_every_item():
 
 
 def test_empty_folder_on_empty_folder_returns_zero():
-    from outlook_cli.client.folders import empty_folder
+    from olx.client.folders import empty_folder
 
     namespace, _custom, archive, _inbox = _make_namespace()
 

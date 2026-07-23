@@ -1,6 +1,6 @@
 """The version and repository URL literals must match the packaging metadata.
 
-``outlook_cli`` keeps both as plain literals so the CLI pays no
+``olx`` keeps both as plain literals so the CLI pays no
 filesystem-scan cost on startup. That means nothing stops them drifting
 from ``pyproject.toml`` — as ``__version__`` had already drifted before
 these tests existed — so assert the agreement here instead.
@@ -12,9 +12,9 @@ import importlib.metadata as importlib_metadata
 
 import pytest
 
-from outlook_cli import REPOSITORY_URL, __version__
+from olx import REPOSITORY_URL, __version__
 
-DISTRIBUTION_NAME = "outlook-cli"
+DISTRIBUTION_NAME = "olx"
 
 
 @pytest.fixture(scope="module")

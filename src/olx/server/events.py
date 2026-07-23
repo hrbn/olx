@@ -1,0 +1,138 @@
+"""Polls the Inbox and its subfolders for new mail.
+
+An earlier design used COM events (``Items.ItemAdd`` via
+``win32com.client.WithEvents``) for instant push notification. Verified
+live against a real Exchange/Cached-Exchange-Mode mailbox that this
+does not fire reliably: a controlled run — pure main thread, no other
+threads, a 180s patient window, the one configuration that had ever
+worked in earlier trials — received zero events for a probe email that
+demonstrably landed in the Inbox mid-run. Across 7 total live trials
+varying threading model, only one ever fired, and it wasn't
+reproducible. So this polls instead: slower (bounded by the poll
+interval) but actually works.
+
+Runs on the COM worker thread (``worker.ComWorker`` calls ``poll()``
+periodically from its idle loop) since it needs the live ``namespace``
+handle, which is only valid on the thread that owns the COM connection.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+from typing import Any, Callable, Iterator
+
+from olx.client.folders import _safe_get
+from olx.constants import OL_CLASS_MAIL, OL_CLASS_MEETING_REQUEST, OL_FOLDER_INBOX
+from olx.utils.formatting import to_iso
+
+logger = logging.getLogger("olx.server.events")
+
+NotifyFn = Callable[[str, dict[str, Any]], None]
+
+# Guards against a pathological/circular folder tree; Inbox trees this
+# deep are not realistic in practice.
+_MAX_FOLDER_DEPTH = 8
+
+# Restrict() dates are minute-granularity (Jet/DASL — see mail.py/
+# calendar.py), so each poll queries a couple of minutes before the
+# high-water mark and relies on the exact Python-side comparison (plus
+# _notified_ids) for correctness, not the Restrict clause itself.
+_QUERY_LOOKBACK = dt.timedelta(minutes=2)
+
+# Cap on tracked entry IDs so a long-running server doesn't leak memory;
+# far more than one poll interval's worth of mail in practice.
+_MAX_NOTIFIED_IDS = 1000
+
+
+def _folder_path(folder: Any) -> str:
+    parent = _safe_get(folder, "Parent")
+    parent_name = _safe_get(parent, "Name", "") if parent is not None else ""
+    return f"{parent_name}/{folder.Name}" if parent_name else folder.Name
+
+
+def build_mail_event_payload(item: Any, folder_path: str) -> dict[str, Any]:
+    attachments = _safe_get(item, "Attachments")
+    return {
+        "entry_id": _safe_get(item, "EntryID"),
+        "folder": folder_path,
+        "subject": _safe_get(item, "Subject", ""),
+        "from": _safe_get(item, "SenderName"),
+        "from_address": _safe_get(item, "SenderEmailAddress"),
+        "received": to_iso(_safe_get(item, "ReceivedTime")),
+        "has_attachments": bool(attachments and attachments.Count > 0),
+    }
+
+
+def _iter_watched_folders(inbox: Any, depth: int = 0) -> Iterator[Any]:
+    yield inbox
+    if depth >= _MAX_FOLDER_DEPTH:
+        return
+    try:
+        subfolders = list(inbox.Folders)
+    except Exception:
+        return
+    for sub in subfolders:
+        yield from _iter_watched_folders(sub, depth + 1)
+
+
+def _naive(value: Any) -> dt.datetime | None:
+    if value is None:
+        return None
+    return value.replace(tzinfo=None) if hasattr(value, "tzinfo") else value
+
+
+class NewMailPoller:
+    """Periodically scans the Inbox + subfolders for mail received since the last poll."""
+
+    def __init__(self, notify: NotifyFn) -> None:
+        self._notify = notify
+        self._high_water: dt.datetime | None = None
+        self._notified_ids: set[str] = set()
+
+    def reset(self) -> None:
+        """Call on (re)connect: start the high-water mark at 'now' so the
+        first poll doesn't replay pre-existing mail as new."""
+        self._high_water = dt.datetime.now()
+        self._notified_ids.clear()
+
+    def poll(self, namespace: Any) -> None:
+        if self._high_water is None:
+            self.reset()
+            return
+
+        inbox = namespace.GetDefaultFolder(OL_FOLDER_INBOX)
+        newest_seen = self._high_water
+        query_from = self._high_water - _QUERY_LOOKBACK
+        restrict = f"[ReceivedTime] >= '{query_from.strftime('%m/%d/%Y %I:%M %p')}'"
+
+        for folder in _iter_watched_folders(inbox):
+            try:
+                path = _folder_path(folder)
+                items = folder.Items
+                items.Sort("[ReceivedTime]", True)
+                for item in items.Restrict(restrict):
+                    cls = _safe_get(item, "Class")
+                    if cls not in (OL_CLASS_MAIL, OL_CLASS_MEETING_REQUEST):
+                        continue
+                    received = _naive(_safe_get(item, "ReceivedTime"))
+                    if received is not None and received <= self._high_water:
+                        continue
+                    entry_id = _safe_get(item, "EntryID")
+                    if entry_id in self._notified_ids:
+                        continue
+                    if received is not None and received > newest_seen:
+                        newest_seen = received
+                    self._notified_ids.add(entry_id)
+                    try:
+                        payload = build_mail_event_payload(item, path)
+                    except Exception:
+                        logger.exception("Failed building mail.received payload")
+                        continue
+                    self._notify("mail.received", payload)
+            except Exception:
+                logger.exception("Failed polling folder %r for new mail", getattr(folder, "Name", "?"))
+
+        self._high_water = newest_seen
+        if len(self._notified_ids) > _MAX_NOTIFIED_IDS:
+            self._notified_ids.clear()
