@@ -25,6 +25,7 @@ from olx.server.routers import (
 from olx.server.webhooks.dispatcher import dispatch_event
 from olx.server.webhooks.store import WebhookStore
 from olx.server.worker import DEFAULT_POLL_INTERVAL_SEC, ComWorker
+from olx.utils.dotenv import load_dotenv
 
 logger = logging.getLogger("olx.server.app")
 
@@ -73,6 +74,8 @@ async def _lifespan(app: FastAPI):
 
 
 def create_app(db_path: str | None = None, poll_interval: float | None = None) -> FastAPI:
+    load_dotenv()
+
     app = FastAPI(title="olx API", version="0.1.0", lifespan=_lifespan)
     register_exception_handlers(app)
 
