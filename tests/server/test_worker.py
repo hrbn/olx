@@ -70,8 +70,6 @@ def test_submit_after_stop_event_returns_worker_stopped():
 
 
 def test_connect_sets_state_and_calls_on_connected(monkeypatch):
-    from olx.connection import OutlookConnection
-
     monkeypatch.setattr("olx.connection.OutlookConnection", FakeConnection)
     from olx.server.worker import ComWorker
 

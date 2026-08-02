@@ -28,7 +28,7 @@ async def list_webhooks(request: Request):
 @router.post("", status_code=201)
 async def create_webhook(request: Request, body: WebhookCreateRequest):
     store = _store(request)
-    sub = store.create(url=str(body.url), events=body.events, secret=body.secret)
+    sub = store.create(url=str(body.url), events=body.events, secret=body.secret, folders=body.folders)
     # The secret is only ever returned here, at creation time — callers
     # must record it to verify X-Olx-Signature on deliveries.
     return sub.to_dict(include_secret=True)

@@ -11,7 +11,7 @@ from __future__ import annotations
 import datetime as dt
 
 from olx.constants import OL_CLASS_MAIL
-from olx.server.events import NewMailPoller, build_mail_event_payload
+from olx.server.events import NewMailPoller, _folder_path, build_mail_event_payload
 
 
 class _FakeAttachments:
@@ -80,7 +80,7 @@ def test_poll_before_reset_is_a_noop():
     namespace = _FakeNamespace(inbox)
     notified = []
 
-    poller = NewMailPoller(notify=lambda event, payload: notified.append(payload))
+    poller = NewMailPoller(notify=lambda event, payload, folders: notified.append(payload))
     poller.poll(namespace)  # no reset() called yet
 
     assert notified == []
@@ -95,7 +95,7 @@ def test_poll_notifies_only_items_after_high_water():
     namespace = _FakeNamespace(inbox)
 
     notified = []
-    poller = NewMailPoller(notify=lambda event, payload: notified.append(payload))
+    poller = NewMailPoller(notify=lambda event, payload, folders: notified.append(payload))
     poller.reset()
     poller.poll(namespace)
 
@@ -110,7 +110,7 @@ def test_poll_does_not_renotify_same_item():
     namespace = _FakeNamespace(inbox)
 
     notified = []
-    poller = NewMailPoller(notify=lambda event, payload: notified.append(payload))
+    poller = NewMailPoller(notify=lambda event, payload, folders: notified.append(payload))
     poller.reset()
     poller.poll(namespace)
     poller.poll(namespace)  # item still in the Restrict lookback window
@@ -127,7 +127,7 @@ def test_poll_recurses_into_subfolders():
     namespace = _FakeNamespace(inbox)
 
     notified = []
-    poller = NewMailPoller(notify=lambda event, payload: notified.append(payload))
+    poller = NewMailPoller(notify=lambda event, payload, folders: notified.append(payload))
     poller.reset()
     poller.poll(namespace)
 
@@ -143,7 +143,7 @@ def test_poll_ignores_non_mail_items():
     namespace = _FakeNamespace(inbox)
 
     notified = []
-    poller = NewMailPoller(notify=lambda event, payload: notified.append(payload))
+    poller = NewMailPoller(notify=lambda event, payload, folders: notified.append(payload))
     poller.reset()
     poller.poll(namespace)
 
@@ -151,9 +151,157 @@ def test_poll_ignores_non_mail_items():
 
 
 def test_reset_clears_dedup_state():
-    poller = NewMailPoller(notify=lambda event, payload: None)
+    poller = NewMailPoller(notify=lambda event, payload, folders: None)
     poller.reset()
     poller._notified_ids.add("stale-id")
     poller.reset()
 
     assert poller._notified_ids == set()
+
+
+def test_poll_watches_only_requested_folders_when_specified(monkeypatch):
+    now = dt.datetime.now()
+    inbox_item = _FakeItem("inbox-item", now + dt.timedelta(seconds=5))
+    inbox = _FakeFolder("Inbox", items=[inbox_item])
+
+    other_item = _FakeItem("other-item", now + dt.timedelta(seconds=5))
+    other = _FakeFolder("Projects", items=[other_item])
+    namespace = _FakeNamespace(inbox)
+
+    from olx.server import events as events_module
+
+    monkeypatch.setattr(events_module, "resolve_folder", lambda ns, path: other)
+
+    notified = []
+    poller = NewMailPoller(
+        notify=lambda event, payload, folders: notified.append(payload),
+        watched_folders=lambda: {"Sent Items/Projects"},
+    )
+    poller.reset()
+    poller.poll(namespace)
+
+    # Once any subscription names folders, the Inbox is no longer watched
+    # implicitly — only the requested folders are.
+    entry_ids = {p["entry_id"] for p in notified}
+    assert entry_ids == {"other-item"}
+
+
+def test_folder_path_reports_the_full_ancestry():
+    """resolve_folder() accepts arbitrary-depth paths, so a truncated path
+    would be unusable for anyone trying to look the folder back up."""
+    store_root = _FakeFolder("user@example.com")
+    inbox = _FakeFolder("Inbox", parent=store_root)
+    projects = _FakeFolder("Projects", parent=inbox)
+    quinn = _FakeFolder("Quinn", parent=projects)
+
+    assert _folder_path(quinn) == "user@example.com/Inbox/Projects/Quinn"
+
+
+def test_scoped_event_is_attributed_to_the_subscribed_spec(monkeypatch):
+    """The spec a subscriber wrote ("inbox") never equals the folder's real
+    path, so the poller must report the spec it matched, not the path."""
+    now = dt.datetime.now()
+    store_root = _FakeFolder("user@example.com")
+    inbox = _FakeFolder("Inbox", parent=store_root, items=[_FakeItem("m", now + dt.timedelta(seconds=5))])
+    namespace = _FakeNamespace(inbox)
+
+    from olx.server import events as events_module
+
+    monkeypatch.setattr(events_module, "resolve_folder", lambda ns, path: inbox)
+
+    matched = []
+    poller = NewMailPoller(
+        notify=lambda event, payload, folders: matched.append(folders),
+        watched_folders=lambda: {"inbox"},
+    )
+    poller.reset()
+    poller.poll(namespace)
+
+    assert matched == [{"inbox"}]
+
+
+def test_subfolder_of_a_watched_root_inherits_the_root_spec(monkeypatch):
+    """Mail landing under a watched folder still belongs to that watch;
+    dropping it would mean polling the subtree and discarding the result."""
+    now = dt.datetime.now()
+    archive = _FakeFolder("Archive", items=[_FakeItem("deep", now + dt.timedelta(seconds=5))])
+    projects = _FakeFolder("Projects", subfolders=[archive])
+    archive.Parent = projects
+    namespace = _FakeNamespace(_FakeFolder("Inbox"))
+
+    from olx.server import events as events_module
+
+    monkeypatch.setattr(events_module, "resolve_folder", lambda ns, path: projects)
+
+    notified = []
+    poller = NewMailPoller(
+        notify=lambda event, payload, folders: notified.append((payload, folders)),
+        watched_folders=lambda: {"Inbox/Projects"},
+    )
+    poller.reset()
+    poller.poll(namespace)
+
+    assert len(notified) == 1
+    payload, folders = notified[0]
+    assert payload["entry_id"] == "deep"
+    assert payload["folder"] == "Projects/Archive"
+    assert folders == {"Inbox/Projects"}
+
+
+def test_default_inbox_watch_attributes_no_spec():
+    """With no subscription naming folders there is nothing to scope to, so
+    unscoped subscriptions must still match."""
+    now = dt.datetime.now()
+    inbox = _FakeFolder("Inbox", items=[_FakeItem("m", now + dt.timedelta(seconds=5))])
+    namespace = _FakeNamespace(inbox)
+
+    matched = []
+    poller = NewMailPoller(notify=lambda event, payload, folders: matched.append(folders))
+    poller.reset()
+    poller.poll(namespace)
+
+    assert matched == [set()]
+
+
+def test_two_specs_resolving_to_one_folder_both_match(monkeypatch):
+    now = dt.datetime.now()
+    inbox = _FakeFolder("Inbox", items=[_FakeItem("m", now + dt.timedelta(seconds=5))])
+    namespace = _FakeNamespace(inbox)
+
+    from olx.server import events as events_module
+
+    monkeypatch.setattr(events_module, "resolve_folder", lambda ns, path: inbox)
+
+    matched = []
+    poller = NewMailPoller(
+        notify=lambda event, payload, folders: matched.append(folders),
+        watched_folders=lambda: {"inbox", "Inbox"},
+    )
+    poller.reset()
+    poller.poll(namespace)
+
+    assert matched == [{"inbox", "Inbox"}]
+
+
+def test_poll_skips_unresolvable_watched_folder(monkeypatch):
+    now = dt.datetime.now()
+    inbox_item = _FakeItem("inbox-item", now + dt.timedelta(seconds=5))
+    inbox = _FakeFolder("Inbox", items=[inbox_item])
+    namespace = _FakeNamespace(inbox)
+
+    from olx.server import events as events_module
+
+    def _raise(ns, path):
+        raise RuntimeError(f"not found: {path}")
+
+    monkeypatch.setattr(events_module, "resolve_folder", _raise)
+
+    notified = []
+    poller = NewMailPoller(
+        notify=lambda event, payload, folders: notified.append(payload),
+        watched_folders=lambda: {"Nonexistent/Folder"},
+    )
+    poller.reset()
+    poller.poll(namespace)  # must not raise; the folder just fails to resolve
+
+    assert notified == []

@@ -308,14 +308,35 @@ curl -H "X-API-Key: change-me" "http://127.0.0.1:8742/mail?folder=inbox&limit=5"
 
 ### Webhooks
 
-Register a URL to receive a `mail.received` event whenever new mail lands in
-the Inbox or one of its subfolders:
+Register a URL to receive a `mail.received` event whenever new mail lands.
+By default that's the Inbox and its subfolders:
 
 ```bash
 curl -X POST http://127.0.0.1:8742/webhooks \
   -H "X-API-Key: change-me" -H "Content-Type: application/json" \
   -d '{"url": "https://example.com/hooks/olx", "events": ["mail.received"]}'
 ```
+
+Pass `folders` with one or more folder paths (well-known names like
+`"inbox"`/`"sent"`, or slash-delimited paths like `"Inbox/Projects"` — same
+syntax as everywhere else the CLI takes a folder) to scope delivery to just
+those folders instead, including folders outside the Inbox tree entirely:
+
+```bash
+curl -X POST http://127.0.0.1:8742/webhooks \
+  -H "X-API-Key: change-me" -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com/hooks/olx", "events": ["mail.received"], "folders": ["Inbox/Projects"]}'
+```
+
+Naming a folder also covers its subfolders, so `"Inbox/Projects"` receives
+mail landing in `Inbox/Projects/Quinn`. The `folder` field in the delivered
+payload is the mail's own full path (`user@example.com/Inbox/Projects/Quinn`),
+which may be more specific than the folder you subscribed to.
+
+Once *any* active subscription names folders, the server polls exactly the
+union of named folders instead of the Inbox tree — so an unscoped
+subscription (no `folders`) alongside a scoped one will stop seeing Inbox
+mail unless Inbox is also named by some subscription.
 
 The response includes a `secret`, shown only at creation time. Each
 delivery is a signed `POST` — verify it by recomputing the signature over
@@ -330,8 +351,8 @@ being dropped. Subscriptions persist in a SQLite file (`OLX_API_DB`
 env var, default `%LOCALAPPDATA%\olx\webhooks.db`) and survive
 server restarts.
 
-New mail is detected by polling the Inbox and its subfolders (default
-every 15s), not an instant push — set OLX_POLL_INTERVAL or pass
+New mail is detected by polling watched folders (default every 15s), not an
+instant push — set OLX_POLL_INTERVAL or pass
 `olx serve --poll-interval <seconds>` to tune the latency/overhead
 trade-off.
 

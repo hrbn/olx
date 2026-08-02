@@ -25,6 +25,7 @@ from olx.server.routers import (
 from olx.server.webhooks.dispatcher import dispatch_event
 from olx.server.webhooks.store import WebhookStore
 from olx.server.worker import DEFAULT_POLL_INTERVAL_SEC, ComWorker
+from olx.utils.dotenv import load_dotenv
 
 logger = logging.getLogger("olx.server.app")
 
@@ -51,12 +52,12 @@ async def _lifespan(app: FastAPI):
     store: WebhookStore = app.state.webhook_store
     loop = asyncio.get_running_loop()
 
-    def notify(event: str, data: dict) -> None:
+    def notify(event: str, data: dict, folders: set[str]) -> None:
         # Hops from the COM worker thread onto the asyncio loop thread,
         # where dispatch_event's asyncio.create_task calls are valid.
-        loop.call_soon_threadsafe(dispatch_event, store, event, data)
+        loop.call_soon_threadsafe(dispatch_event, store, event, data, folders)
 
-    poller = NewMailPoller(notify)
+    poller = NewMailPoller(notify, watched_folders=store.distinct_folders)
 
     def on_connected() -> None:
         # Resets the high-water mark so a (re)connect doesn't replay old
@@ -73,6 +74,8 @@ async def _lifespan(app: FastAPI):
 
 
 def create_app(db_path: str | None = None, poll_interval: float | None = None) -> FastAPI:
+    load_dotenv()
+
     app = FastAPI(title="olx API", version="0.1.0", lifespan=_lifespan)
     register_exception_handlers(app)
 

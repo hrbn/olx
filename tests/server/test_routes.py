@@ -253,3 +253,18 @@ def test_create_and_list_webhook(client, auth_headers):
 def test_delete_webhook_not_found(client, auth_headers):
     resp = client.delete("/webhooks/does-not-exist", headers=auth_headers)
     assert resp.status_code == 404
+
+
+def test_create_webhook_with_folders(client, auth_headers):
+    resp = client.post(
+        "/webhooks",
+        headers=auth_headers,
+        json={
+            "url": "https://example.com/hook",
+            "events": ["mail.received"],
+            "folders": ["Inbox/Projects"],
+        },
+    )
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["folders"] == ["Inbox/Projects"]

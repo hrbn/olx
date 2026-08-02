@@ -67,15 +67,25 @@ async def _deliver_with_retry(url: str, secret: str, body: bytes) -> None:
 _background_tasks: set[asyncio.Task] = set()
 
 
-def dispatch_event(store: WebhookStore, event: str, data: dict[str, Any]) -> None:
-    """Fan ``event`` out to every active matching subscription."""
+def dispatch_event(
+    store: WebhookStore,
+    event: str,
+    data: dict[str, Any],
+    folders: set[str] | None = None,
+) -> None:
+    """Fan ``event`` out to every active matching subscription.
+
+    ``folders`` carries the subscription folder specs the event was
+    attributed to. It stays out of the delivered payload: it is routing
+    metadata about who asked for the event, not a property of the mail.
+    """
     payload = {
         "event": event,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "data": data,
     }
     body = json.dumps(payload, default=str).encode("utf-8")
-    for sub in store.list_active_for_event(event):
+    for sub in store.list_active_for_event(event, folders):
         task = asyncio.create_task(_deliver_with_retry(sub.url, sub.secret, body))
         _background_tasks.add(task)
         task.add_done_callback(_background_tasks.discard)

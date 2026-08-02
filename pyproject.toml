@@ -23,7 +23,6 @@ dependencies = [
 Homepage = "https://github.com/hrbn/olx"
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
 server = ["fastapi>=0.110", "uvicorn[standard]>=0.29", "httpx2>=2.7"]
 
 # docs/commands.md is generated from the Typer app. PYTHONUTF8=1 is required on
@@ -45,4 +44,5 @@ module-name = "olx"
 [dependency-groups]
 dev = [
     "coverage>=7.15.2",
+    "pytest>=9.1.1",
 ]

@@ -29,9 +29,9 @@ def _patch_transport(monkeypatch, handler):
     monkeypatch.setattr(dispatcher.httpx, "AsyncClient", FakeAsyncClient)
 
 
-def _run_dispatch(store, event, data):
+def _run_dispatch(store, event, data, folders=None):
     async def run():
-        dispatcher.dispatch_event(store, event, data)
+        dispatcher.dispatch_event(store, event, data, folders)
         pending = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
         if pending:
             await asyncio.gather(*pending)
@@ -117,3 +117,69 @@ def test_no_delivery_for_non_matching_event(tmp_path, monkeypatch):
     _run_dispatch(store, "mail.received", {"entry_id": "abc"})
 
     assert calls == []
+
+
+def test_no_delivery_for_non_matching_folder(tmp_path, monkeypatch):
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(200)
+
+    _patch_transport(monkeypatch, handler)
+
+    store = WebhookStore(tmp_path / "webhooks.db")
+    store.create(
+        url="https://example.com/hook",
+        events=["mail.received"],
+        secret="s",
+        folders=["Inbox/Projects"],
+    )
+
+    _run_dispatch(store, "mail.received", {"entry_id": "abc"}, folders={"Inbox/Other"})
+
+    assert calls == []
+
+
+def test_no_delivery_to_scoped_subscription_for_unattributed_event(tmp_path, monkeypatch):
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(200)
+
+    _patch_transport(monkeypatch, handler)
+
+    store = WebhookStore(tmp_path / "webhooks.db")
+    store.create(
+        url="https://example.com/hook",
+        events=["mail.received"],
+        secret="s",
+        folders=["Inbox/Projects"],
+    )
+
+    _run_dispatch(store, "mail.received", {"entry_id": "abc"})
+
+    assert calls == []
+
+
+def test_delivers_for_matching_folder(tmp_path, monkeypatch):
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(200)
+
+    _patch_transport(monkeypatch, handler)
+
+    store = WebhookStore(tmp_path / "webhooks.db")
+    store.create(
+        url="https://example.com/hook",
+        events=["mail.received"],
+        secret="s",
+        folders=["Inbox/Projects"],
+    )
+
+    _run_dispatch(store, "mail.received", {"entry_id": "abc"}, folders={"Inbox/Projects"})
+
+    assert calls == [1]
