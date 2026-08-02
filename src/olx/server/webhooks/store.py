@@ -71,7 +71,18 @@ class WebhookStore:
             )
             """
         )
+        self._migrate()
         self._conn.commit()
+
+    def _migrate(self) -> None:
+        """Bring a database written by an older release up to the current
+        schema. ``CREATE TABLE IF NOT EXISTS`` above is a no-op against an
+        existing file, so added columns have to be applied explicitly."""
+        columns = {row[1] for row in self._conn.execute("PRAGMA table_info(subscriptions)")}
+        if "folders" not in columns:
+            self._conn.execute(
+                "ALTER TABLE subscriptions ADD COLUMN folders TEXT NOT NULL DEFAULT '[]'"
+            )
 
     def create(
         self,
@@ -130,17 +141,26 @@ class WebhookStore:
         return cur.rowcount > 0
 
     def distinct_folders(self) -> set[str]:
-        """Folder paths named by any active subscription, for the poller
-        to watch in addition to the Inbox tree it always watches."""
+        """Folder specs named by any active subscription. Once this is
+        non-empty the poller watches exactly these instead of the Inbox
+        tree it watches by default."""
         return {folder for sub in self.list() if sub.active for folder in sub.folders}
 
-    def list_active_for_event(self, event: str, folder: str | None = None) -> list[Subscription]:
+    def list_active_for_event(
+        self, event: str, folders: set[str] | None = None
+    ) -> list[Subscription]:
+        """``folders`` is the set of subscription specs the event was
+        attributed to by the poller (see ``events.NewMailPoller``) — not the
+        folder's display path, which can never be compared against a spec
+        like ``inbox``. A subscription that named folders and finds no
+        overlap gets nothing: scoping fails closed."""
+        matched = folders or set()
         return [
             s
             for s in self.list()
             if s.active
             and event in s.events
-            and (not s.folders or folder is None or folder in s.folders)
+            and (not s.folders or bool(matched & set(s.folders)))
         ]
 
     @staticmethod

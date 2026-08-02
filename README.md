@@ -328,6 +328,11 @@ curl -X POST http://127.0.0.1:8742/webhooks \
   -d '{"url": "https://example.com/hooks/olx", "events": ["mail.received"], "folders": ["Inbox/Projects"]}'
 ```
 
+Naming a folder also covers its subfolders, so `"Inbox/Projects"` receives
+mail landing in `Inbox/Projects/Quinn`. The `folder` field in the delivered
+payload is the mail's own full path (`user@example.com/Inbox/Projects/Quinn`),
+which may be more specific than the folder you subscribed to.
+
 Once *any* active subscription names folders, the server polls exactly the
 union of named folders instead of the Inbox tree — so an unscoped
 subscription (no `folders`) alongside a scoped one will stop seeing Inbox

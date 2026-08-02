@@ -31,9 +31,12 @@ def load_dotenv(path: Path = Path(".env")) -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, value = line.partition("=")
-        key = key.strip()
-        value = value.strip().strip("'\"")
-        os.environ.setdefault(key, value)
+        value = value.strip()
+        # One matched pair only: stripping each end independently would eat
+        # the last byte of a value that merely ends in a quote.
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        os.environ.setdefault(key.strip(), value)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

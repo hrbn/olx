@@ -30,7 +30,7 @@ from olx.utils.formatting import to_iso
 
 logger = logging.getLogger("olx.server.events")
 
-NotifyFn = Callable[[str, dict[str, Any]], None]
+NotifyFn = Callable[[str, dict[str, Any], "set[str]"], None]
 
 # Guards against a pathological/circular folder tree; Inbox trees this
 # deep are not realistic in practice.
@@ -48,9 +48,18 @@ _MAX_NOTIFIED_IDS = 1000
 
 
 def _folder_path(folder: Any) -> str:
-    parent = _safe_get(folder, "Parent")
-    parent_name = _safe_get(parent, "Name", "") if parent is not None else ""
-    return f"{parent_name}/{folder.Name}" if parent_name else folder.Name
+    """Full slash-delimited path up to the store root, matching the form
+    ``resolve_folder`` accepts — a truncated path would be useless to a
+    subscriber trying to look the folder back up."""
+    segments = [folder.Name]
+    current = folder
+    for _ in range(_MAX_FOLDER_DEPTH):
+        current = _safe_get(current, "Parent")
+        name = _safe_get(current, "Name", "") if current is not None else ""
+        if not name:
+            break
+        segments.append(name)
+    return "/".join(reversed(segments))
 
 
 def build_mail_event_payload(item: Any, folder_path: str) -> dict[str, Any]:
@@ -97,7 +106,9 @@ class NewMailPoller:
     By default (no subscription names any folder) it watches the Inbox +
     its subfolders. As soon as any active subscription names folders (see
     ``WebhookCreateRequest.folders``), it watches exactly the union of
-    those named folders instead of the Inbox tree.
+    those named folders instead of the Inbox tree. Either way subfolders
+    of a watched root are included, and mail found in them is attributed
+    to that root's spec.
     """
 
     def __init__(self, notify: NotifyFn, watched_folders: WatchedFoldersFn | None = None) -> None:
@@ -112,19 +123,29 @@ class NewMailPoller:
         self._high_water = dt.datetime.now()
         self._notified_ids.clear()
 
-    def _watch_roots(self, namespace: Any) -> list[Any]:
+    def _watch_roots(self, namespace: Any) -> list[tuple[set[str], Any]]:
+        """Each watched root paired with the subscription specs that named
+        it. The specs travel with the event because they are the only
+        strings a subscription can be matched against — ``inbox`` and
+        ``Inbox/Projects`` are both valid specs and neither equals the
+        folder's actual path. Distinct specs resolving to the same folder
+        share one root, so the folder is polled once and matches both."""
         requested = self._watched_folders()
         if not requested:
-            return [namespace.GetDefaultFolder(OL_FOLDER_INBOX)]
+            return [(set(), namespace.GetDefaultFolder(OL_FOLDER_INBOX))]
 
-        roots: dict[Any, Any] = {}
-        for path in requested:
+        roots: dict[Any, tuple[set[str], Any]] = {}
+        for spec in requested:
             try:
-                folder = resolve_folder(namespace, path)
+                folder = resolve_folder(namespace, spec)
             except Exception:
-                logger.exception("Failed resolving watched folder %r; skipping", path)
+                logger.exception("Failed resolving watched folder %r; skipping", spec)
                 continue
-            roots.setdefault(_safe_get(folder, "EntryID", path), folder)
+            # Fall back to object identity rather than the spec: two specs
+            # naming one folder must collapse, which is exactly the case a
+            # spec-keyed dict would miss.
+            key = _safe_get(folder, "EntryID") or id(folder)
+            roots.setdefault(key, (set(), folder))[0].add(spec)
         return list(roots.values())
 
     def poll(self, namespace: Any) -> None:
@@ -136,7 +157,10 @@ class NewMailPoller:
         query_from = self._high_water - _QUERY_LOOKBACK
         restrict = f"[ReceivedTime] >= '{query_from.strftime('%m/%d/%Y %I:%M %p')}'"
 
-        for root in self._watch_roots(namespace):
+        for specs, root in self._watch_roots(namespace):
+            # Subfolders inherit the root's specs: mail arriving under a
+            # watched folder belongs to that watch, and dropping it would
+            # mean walking the subtree only to discard what it finds.
             for folder in _iter_watched_folders(root):
                 try:
                     path = _folder_path(folder)
@@ -160,7 +184,7 @@ class NewMailPoller:
                         except Exception:
                             logger.exception("Failed building mail.received payload")
                             continue
-                        self._notify("mail.received", payload)
+                        self._notify("mail.received", payload, specs)
                 except Exception:
                     logger.exception("Failed polling folder %r for new mail", getattr(folder, "Name", "?"))
 

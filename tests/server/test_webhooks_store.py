@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sqlite3
+
 from olx.server.webhooks.store import WebhookStore
 
 
@@ -78,8 +80,67 @@ def test_list_active_for_event_filters_by_folder(tmp_path):
         folders=["Inbox/Projects"],
     )
 
-    matches = store.list_active_for_event("mail.received", "Inbox/Projects")
+    matches = store.list_active_for_event("mail.received", {"Inbox/Projects"})
     assert {s.url for s in matches} == {"https://example.com/any", "https://example.com/scoped"}
 
-    matches = store.list_active_for_event("mail.received", "Inbox/Other")
+    matches = store.list_active_for_event("mail.received", {"Inbox/Other"})
     assert {s.url for s in matches} == {"https://example.com/any"}
+
+
+def test_scoped_subscription_does_not_match_an_unscoped_event(tmp_path):
+    """A subscription that named folders opted out of everything else, so an
+    event carrying no folder attribution must not reach it (fail closed)."""
+    store = WebhookStore(tmp_path / "webhooks.db")
+    store.create(
+        url="https://example.com/scoped",
+        events=["mail.received"],
+        folders=["Inbox/Projects"],
+    )
+
+    assert store.list_active_for_event("mail.received", None) == []
+    assert store.list_active_for_event("mail.received", set()) == []
+
+
+def _create_legacy_db(path):
+    """A pre-folders database, exactly as the previous release wrote it."""
+    conn = sqlite3.connect(str(path))
+    conn.execute(
+        """
+        CREATE TABLE subscriptions (
+            id TEXT PRIMARY KEY,
+            url TEXT NOT NULL,
+            secret TEXT NOT NULL,
+            events TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            active INTEGER NOT NULL DEFAULT 1
+        )
+        """
+    )
+    conn.execute(
+        "INSERT INTO subscriptions VALUES (?, ?, ?, ?, ?, ?)",
+        ("legacy-id", "https://example.com/old", "s3cret", '["mail.received"]', "2026-01-01", 1),
+    )
+    conn.commit()
+    conn.close()
+
+
+def test_opening_a_pre_folders_db_migrates_it(tmp_path):
+    db = tmp_path / "webhooks.db"
+    _create_legacy_db(db)
+
+    store = WebhookStore(db)
+    listed = store.list()
+
+    assert len(listed) == 1
+    assert listed[0].id == "legacy-id"
+    assert listed[0].folders == []
+
+
+def test_migrated_subscription_still_receives_events(tmp_path):
+    db = tmp_path / "webhooks.db"
+    _create_legacy_db(db)
+
+    store = WebhookStore(db)
+
+    assert store.distinct_folders() == set()
+    assert [s.id for s in store.list_active_for_event("mail.received")] == ["legacy-id"]
