@@ -1,6 +1,6 @@
 """Tests for utils.safety — safe_dasl escaping."""
 
-from olx.utils.safety import safe_dasl
+from outlook_classic_cli.utils.safety import safe_dasl
 
 
 def test_safe_dasl_passthrough():

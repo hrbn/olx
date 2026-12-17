@@ -1,4 +1,4 @@
-"""Tests for olx.server.worker.ComWorker."""
+"""Tests for outlook_classic_cli.server.worker.ComWorker."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def _wait_until(predicate, timeout=2.0):
 
 
 def test_submit_after_stop_event_returns_worker_stopped():
-    from olx.server.worker import ComWorker, WorkerStopped
+    from outlook_classic_cli.server.worker import ComWorker, WorkerStopped
 
     worker = ComWorker()
     worker._stop_event.set()
@@ -70,8 +70,8 @@ def test_submit_after_stop_event_returns_worker_stopped():
 
 
 def test_connect_sets_state_and_calls_on_connected(monkeypatch):
-    monkeypatch.setattr("olx.connection.OutlookConnection", FakeConnection)
-    from olx.server.worker import ComWorker
+    monkeypatch.setattr("outlook_classic_cli.connection.OutlookConnection", FakeConnection)
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker()
     called = []
@@ -87,8 +87,8 @@ def test_connect_sets_state_and_calls_on_connected(monkeypatch):
 
 
 def test_connect_tears_down_stale_connection_before_reconnecting(monkeypatch):
-    monkeypatch.setattr("olx.connection.OutlookConnection", FakeConnection)
-    from olx.server.worker import ComWorker
+    monkeypatch.setattr("outlook_classic_cli.connection.OutlookConnection", FakeConnection)
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker()
     worker._connect()
@@ -102,8 +102,8 @@ def test_connect_tears_down_stale_connection_before_reconnecting(monkeypatch):
 
 
 def test_start_stop_lifecycle(monkeypatch):
-    monkeypatch.setattr("olx.connection.OutlookConnection", FakeConnection)
-    from olx.server.worker import ComWorker
+    monkeypatch.setattr("outlook_classic_cli.connection.OutlookConnection", FakeConnection)
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker()
     worker.start()
@@ -117,8 +117,8 @@ def test_start_stop_lifecycle(monkeypatch):
 
 
 def test_start_with_initial_connect_failure_does_not_crash_thread(monkeypatch):
-    monkeypatch.setattr("olx.connection.OutlookConnection", FailingConnection)
-    from olx.server.worker import ComWorker
+    monkeypatch.setattr("outlook_classic_cli.connection.OutlookConnection", FailingConnection)
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker()
     worker.start()
@@ -130,8 +130,8 @@ def test_start_with_initial_connect_failure_does_not_crash_thread(monkeypatch):
 
 
 def test_submit_runs_operation_after_connecting(monkeypatch):
-    monkeypatch.setattr("olx.connection.OutlookConnection", FakeConnection)
-    from olx.server.worker import ComWorker
+    monkeypatch.setattr("outlook_classic_cli.connection.OutlookConnection", FakeConnection)
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker()
     worker.start()
@@ -144,8 +144,8 @@ def test_submit_runs_operation_after_connecting(monkeypatch):
 
 
 def test_submit_operation_error_sets_future_exception(monkeypatch):
-    monkeypatch.setattr("olx.connection.OutlookConnection", FakeConnection)
-    from olx.server.worker import ComWorker
+    monkeypatch.setattr("outlook_classic_cli.connection.OutlookConnection", FakeConnection)
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker()
     worker.start()
@@ -165,8 +165,8 @@ def test_submit_operation_error_sets_future_exception(monkeypatch):
 def test_submit_disconnect_error_marks_worker_disconnected(monkeypatch):
     import pythoncom
 
-    monkeypatch.setattr("olx.connection.OutlookConnection", FakeConnection)
-    from olx.server.worker import ComWorker
+    monkeypatch.setattr("outlook_classic_cli.connection.OutlookConnection", FakeConnection)
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker()
     worker.start()
@@ -185,7 +185,7 @@ def test_submit_disconnect_error_marks_worker_disconnected(monkeypatch):
 
 
 def test_maybe_poll_invokes_on_poll_when_due():
-    from olx.server.worker import ComWorker
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker(poll_interval=0)
     worker.connected = True
@@ -201,7 +201,7 @@ def test_maybe_poll_invokes_on_poll_when_due():
 
 
 def test_maybe_poll_skips_when_not_connected():
-    from olx.server.worker import ComWorker
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker(poll_interval=0)
     worker.connected = False
@@ -216,7 +216,7 @@ def test_maybe_poll_skips_when_not_connected():
 
 
 def test_maybe_poll_skips_when_no_on_poll_handler():
-    from olx.server.worker import ComWorker
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker(poll_interval=0)
     worker.connected = True
@@ -227,7 +227,7 @@ def test_maybe_poll_skips_when_no_on_poll_handler():
 
 
 def test_maybe_poll_respects_interval_not_yet_elapsed():
-    from olx.server.worker import ComWorker
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker(poll_interval=1000)
     worker.connected = True
@@ -242,7 +242,7 @@ def test_maybe_poll_respects_interval_not_yet_elapsed():
 
 
 def test_maybe_poll_swallows_exceptions_from_on_poll():
-    from olx.server.worker import ComWorker
+    from outlook_classic_cli.server.worker import ComWorker
 
     worker = ComWorker(poll_interval=0)
     worker.connected = True
@@ -260,7 +260,7 @@ def test_maybe_poll_swallows_exceptions_from_on_poll():
 def test_drain_queue_fails_pending_futures():
     from concurrent.futures import Future
 
-    from olx.server.worker import ComWorker, WorkerStopped
+    from outlook_classic_cli.server.worker import ComWorker, WorkerStopped
 
     worker = ComWorker()
     pending = Future()
@@ -276,7 +276,7 @@ def test_drain_queue_fails_pending_futures():
 
 
 def test_get_worker_reads_from_app_state():
-    from olx.server.worker import get_worker
+    from outlook_classic_cli.server.worker import get_worker
 
     class FakeState:
         worker = "the-worker"

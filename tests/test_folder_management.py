@@ -1,4 +1,4 @@
-"""Tests for olx.client.folders — rename/move/delete/empty."""
+"""Tests for outlook_classic_cli.client.folders — rename/move/delete/empty."""
 
 import sys
 
@@ -49,7 +49,7 @@ def _make_namespace():
     subfolder ("Custom") and an "Archive" folder under the mailbox root,
     matching the shape ``resolve_folder`` expects.
     """
-    from olx.constants import DEFAULT_FOLDER_MAP
+    from outlook_classic_cli.constants import DEFAULT_FOLDER_MAP
 
     store_root = FakeFolder("Mailbox", "root-id")
     inbox = FakeFolder("Inbox", "inbox-id", parent=store_root)
@@ -62,7 +62,7 @@ def _make_namespace():
         # Every default folder maps to a distinct fake folder, except
         # Inbox which must be the real ``inbox`` object above so the
         # path-walk fallback (``GetDefaultFolder(INBOX).Parent``) works.
-        from olx.constants import OL_FOLDER_INBOX
+        from outlook_classic_cli.constants import OL_FOLDER_INBOX
 
         if folder_id == OL_FOLDER_INBOX:
             default_folders[folder_id] = inbox
@@ -84,7 +84,7 @@ def _make_namespace():
 
 
 def test_is_default_folder_true_for_inbox():
-    from olx.client.folders import _is_default_folder
+    from outlook_classic_cli.client.folders import _is_default_folder
 
     namespace, _custom, _archive, inbox = _make_namespace()
 
@@ -92,7 +92,7 @@ def test_is_default_folder_true_for_inbox():
 
 
 def test_is_default_folder_false_for_custom_folder():
-    from olx.client.folders import _is_default_folder
+    from outlook_classic_cli.client.folders import _is_default_folder
 
     namespace, custom, _archive, _inbox = _make_namespace()
 
@@ -100,8 +100,8 @@ def test_is_default_folder_false_for_custom_folder():
 
 
 def test_rename_folder_refuses_default_folder():
-    from olx.client.folders import rename_folder
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.folders import rename_folder
+    from outlook_classic_cli.errors import OutlookError
 
     namespace, _custom, _archive, _inbox = _make_namespace()
 
@@ -110,7 +110,7 @@ def test_rename_folder_refuses_default_folder():
 
 
 def test_rename_folder_renames_custom_folder():
-    from olx.client.folders import rename_folder
+    from outlook_classic_cli.client.folders import rename_folder
 
     namespace, custom, _archive, _inbox = _make_namespace()
 
@@ -126,8 +126,8 @@ def test_rename_folder_renames_custom_folder():
 
 
 def test_move_folder_refuses_default_folder():
-    from olx.client.folders import move_folder
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.folders import move_folder
+    from outlook_classic_cli.errors import OutlookError
 
     namespace, _custom, _archive, _inbox = _make_namespace()
 
@@ -136,7 +136,7 @@ def test_move_folder_refuses_default_folder():
 
 
 def test_move_folder_moves_custom_folder():
-    from olx.client.folders import move_folder
+    from outlook_classic_cli.client.folders import move_folder
 
     namespace, custom, archive, _inbox = _make_namespace()
 
@@ -148,8 +148,8 @@ def test_move_folder_moves_custom_folder():
 
 
 def test_delete_folder_refuses_default_folder():
-    from olx.client.folders import delete_folder
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.folders import delete_folder
+    from outlook_classic_cli.errors import OutlookError
 
     namespace, _custom, _archive, _inbox = _make_namespace()
 
@@ -158,7 +158,7 @@ def test_delete_folder_refuses_default_folder():
 
 
 def test_delete_folder_deletes_custom_folder():
-    from olx.client.folders import delete_folder
+    from outlook_classic_cli.client.folders import delete_folder
 
     namespace, custom, _archive, _inbox = _make_namespace()
 
@@ -169,7 +169,7 @@ def test_delete_folder_deletes_custom_folder():
 
 
 def test_empty_folder_deletes_every_item():
-    from olx.client.folders import empty_folder
+    from outlook_classic_cli.client.folders import empty_folder
 
     namespace, custom, _archive, _inbox = _make_namespace()
 
@@ -180,7 +180,7 @@ def test_empty_folder_deletes_every_item():
 
 
 def test_empty_folder_on_empty_folder_returns_zero():
-    from olx.client.folders import empty_folder
+    from outlook_classic_cli.client.folders import empty_folder
 
     namespace, _custom, archive, _inbox = _make_namespace()
 
@@ -190,7 +190,7 @@ def test_empty_folder_on_empty_folder_returns_zero():
 
 
 def test_resolve_folder_defaults_to_inbox_when_none():
-    from olx.client.folders import resolve_folder
+    from outlook_classic_cli.client.folders import resolve_folder
 
     namespace, _custom, _archive, inbox = _make_namespace()
 
@@ -198,7 +198,7 @@ def test_resolve_folder_defaults_to_inbox_when_none():
 
 
 def test_resolve_folder_defaults_to_inbox_when_empty_string():
-    from olx.client.folders import resolve_folder
+    from outlook_classic_cli.client.folders import resolve_folder
 
     namespace, _custom, _archive, inbox = _make_namespace()
 
@@ -206,7 +206,7 @@ def test_resolve_folder_defaults_to_inbox_when_empty_string():
 
 
 def test_resolve_folder_well_known_name():
-    from olx.client.folders import resolve_folder
+    from outlook_classic_cli.client.folders import resolve_folder
 
     namespace, _custom, _archive, inbox = _make_namespace()
 
@@ -214,7 +214,7 @@ def test_resolve_folder_well_known_name():
 
 
 def test_resolve_folder_path_under_mailbox_root():
-    from olx.client.folders import resolve_folder
+    from outlook_classic_cli.client.folders import resolve_folder
 
     namespace, custom, _archive, _inbox = _make_namespace()
 
@@ -222,7 +222,7 @@ def test_resolve_folder_path_under_mailbox_root():
 
 
 def test_resolve_folder_path_with_store_prefix():
-    from olx.client.folders import resolve_folder
+    from outlook_classic_cli.client.folders import resolve_folder
 
     namespace, custom, _archive, _inbox = _make_namespace()
 
@@ -238,8 +238,8 @@ def test_resolve_folder_path_with_store_prefix():
 
 
 def test_resolve_folder_raises_when_segment_missing():
-    from olx.client.folders import resolve_folder
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.folders import resolve_folder
+    from outlook_classic_cli.errors import OutlookError
 
     namespace, _custom, _archive, _inbox = _make_namespace()
 
@@ -248,8 +248,8 @@ def test_resolve_folder_raises_when_segment_missing():
 
 
 def test_resolve_folder_raises_for_only_separators():
-    from olx.client.folders import resolve_folder
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.folders import resolve_folder
+    from outlook_classic_cli.errors import OutlookError
 
     namespace, _custom, _archive, _inbox = _make_namespace()
 
@@ -258,7 +258,7 @@ def test_resolve_folder_raises_for_only_separators():
 
 
 def test_get_item_by_id_returns_item():
-    from olx.client.folders import get_item_by_id
+    from outlook_classic_cli.client.folders import get_item_by_id
 
     class FakeNamespace:
         def GetItemFromID(self, entry_id, store_id=None):
@@ -268,7 +268,7 @@ def test_get_item_by_id_returns_item():
 
 
 def test_get_item_by_id_passes_store_id():
-    from olx.client.folders import get_item_by_id
+    from outlook_classic_cli.client.folders import get_item_by_id
 
     class FakeNamespace:
         def GetItemFromID(self, entry_id, store_id=None):
@@ -281,8 +281,8 @@ def test_get_item_by_id_passes_store_id():
 def test_get_item_by_id_wraps_not_found_error():
     import pythoncom
 
-    from olx.client.folders import get_item_by_id
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.folders import get_item_by_id
+    from outlook_classic_cli.errors import OutlookError
 
     class FakeNamespace:
         def GetItemFromID(self, entry_id, store_id=None):
@@ -295,7 +295,7 @@ def test_get_item_by_id_wraps_not_found_error():
 def test_get_item_by_id_reraises_disconnect_error():
     import pythoncom
 
-    from olx.client.folders import get_item_by_id
+    from outlook_classic_cli.client.folders import get_item_by_id
 
     class FakeNamespace:
         def GetItemFromID(self, entry_id, store_id=None):
@@ -306,7 +306,7 @@ def test_get_item_by_id_reraises_disconnect_error():
 
 
 def test_list_folders_walks_from_default_root_when_no_root_given():
-    from olx.client.folders import list_folders
+    from outlook_classic_cli.client.folders import list_folders
 
     namespace, custom, archive, inbox = _make_namespace()
 
@@ -322,7 +322,7 @@ def test_list_folders_walks_from_default_root_when_no_root_given():
 
 
 def test_list_folders_respects_root_and_max_depth():
-    from olx.client.folders import list_folders
+    from outlook_classic_cli.client.folders import list_folders
 
     namespace, custom, archive, inbox = _make_namespace()
 
@@ -334,7 +334,7 @@ def test_list_folders_respects_root_and_max_depth():
 
 
 def test_list_folders_handles_missing_items_collection():
-    from olx.client.folders import list_folders
+    from outlook_classic_cli.client.folders import list_folders
 
     class BareFolder:
         Name = "Bare"
@@ -362,7 +362,7 @@ def test_list_folders_handles_missing_items_collection():
 
 
 def test_is_default_folder_false_when_entry_id_missing():
-    from olx.client.folders import _is_default_folder
+    from outlook_classic_cli.client.folders import _is_default_folder
 
     namespace, _custom, _archive, _inbox = _make_namespace()
 
@@ -373,7 +373,7 @@ def test_is_default_folder_false_when_entry_id_missing():
 
 
 def test_is_default_folder_skips_folders_that_raise_on_lookup():
-    from olx.client.folders import _is_default_folder
+    from outlook_classic_cli.client.folders import _is_default_folder
 
     class ExplodingNamespace:
         def GetDefaultFolder(self, folder_id):
@@ -386,7 +386,7 @@ def test_is_default_folder_skips_folders_that_raise_on_lookup():
 
 
 def test_create_folder_adds_subfolder_under_resolved_parent():
-    from olx.client.folders import create_folder
+    from outlook_classic_cli.client.folders import create_folder
 
     namespace, custom, _archive, _inbox = _make_namespace()
 

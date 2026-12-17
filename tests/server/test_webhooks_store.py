@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from olx.server.webhooks.store import WebhookStore
+from outlook_classic_cli.server.webhooks.store import WebhookStore
 
 
 def test_create_and_list(tmp_path):

@@ -5,8 +5,13 @@ import json
 
 import pytest
 
-from olx.errors import OutlookError
-from olx.utils.formatting import format_response, from_iso, to_iso, truncate
+from outlook_classic_cli.errors import OutlookError
+from outlook_classic_cli.utils.formatting import (
+    format_response,
+    from_iso,
+    to_iso,
+    truncate,
+)
 
 
 def test_to_iso_relabels_fake_utc_as_local():

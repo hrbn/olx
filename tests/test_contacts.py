@@ -1,4 +1,4 @@
-"""Tests for olx.client.contacts — list/search/get/resolve."""
+"""Tests for outlook_classic_cli.client.contacts — list/search/get/resolve."""
 
 import sys
 
@@ -24,7 +24,7 @@ class FakeContact:
         address=None,
         notes="",
     ):
-        from olx.constants import OL_CLASS_CONTACT
+        from outlook_classic_cli.constants import OL_CLASS_CONTACT
 
         self.EntryID = entry_id
         self.FullName = full_name
@@ -137,8 +137,8 @@ class FakeNamespace:
 
 
 def test_list_contacts_walks_nested_contact_folders():
-    from olx.client.contacts import list_contacts
-    from olx.constants import OL_CONTACT_ITEM
+    from outlook_classic_cli.client.contacts import list_contacts
+    from outlook_classic_cli.constants import OL_CONTACT_ITEM
 
     contacts_folder = FakeFolder(
         "Contacts",
@@ -159,7 +159,7 @@ def test_list_contacts_walks_nested_contact_folders():
 
 
 def test_list_contacts_skips_store_when_root_folder_errors():
-    from olx.client.contacts import list_contacts
+    from outlook_classic_cli.client.contacts import list_contacts
 
     bad_store = FakeStore("Broken", root_error=RuntimeError("no access"))
     good_folder = FakeFolder("Contacts", items=[FakeContact("c1", "Bob")], default_item_type=2)
@@ -173,7 +173,7 @@ def test_list_contacts_skips_store_when_root_folder_errors():
 
 
 def test_list_contacts_stops_walk_when_folders_property_errors():
-    from olx.client.contacts import list_contacts
+    from outlook_classic_cli.client.contacts import list_contacts
 
     root = FakeFolder("Root", folders_error=RuntimeError("denied"))
     store = FakeStore("My Mailbox", root_folder=root)
@@ -185,8 +185,8 @@ def test_list_contacts_stops_walk_when_folders_property_errors():
 
 
 def test_list_contacts_ignores_sort_failure_and_non_contact_items():
-    from olx.client.contacts import list_contacts
-    from olx.constants import OL_CLASS_MAIL, OL_CONTACT_ITEM
+    from outlook_classic_cli.client.contacts import list_contacts
+    from outlook_classic_cli.constants import OL_CLASS_MAIL, OL_CONTACT_ITEM
 
     mail_item = FakeContact("m1", "Not a contact", klass=OL_CLASS_MAIL)
     contact = FakeContact("c1", "Carol")
@@ -206,8 +206,8 @@ def test_list_contacts_ignores_sort_failure_and_non_contact_items():
 
 
 def test_list_contacts_respects_offset_and_limit_has_more():
-    from olx.client.contacts import list_contacts
-    from olx.constants import OL_CONTACT_ITEM
+    from outlook_classic_cli.client.contacts import list_contacts
+    from outlook_classic_cli.constants import OL_CONTACT_ITEM
 
     contacts = [FakeContact(f"c{i}", f"Person {i}") for i in range(5)]
     folder = FakeFolder("Contacts", items=contacts, default_item_type=OL_CONTACT_ITEM)
@@ -223,8 +223,8 @@ def test_list_contacts_respects_offset_and_limit_has_more():
 
 
 def test_list_contacts_depth_limit_stops_recursion():
-    from olx.client.contacts import list_contacts
-    from olx.constants import OL_CONTACT_ITEM
+    from outlook_classic_cli.client.contacts import list_contacts
+    from outlook_classic_cli.constants import OL_CONTACT_ITEM
 
     deep_contacts = FakeFolder("TooDeep", items=[FakeContact("c1", "Deep")], default_item_type=OL_CONTACT_ITEM)
     lvl3 = FakeFolder("L3", subfolders=[deep_contacts])
@@ -245,8 +245,8 @@ def test_list_contacts_depth_limit_stops_recursion():
 
 
 def test_search_contacts_matches_local_folder_contacts():
-    from olx.client.contacts import search_contacts
-    from olx.constants import OL_CONTACT_ITEM
+    from outlook_classic_cli.client.contacts import search_contacts
+    from outlook_classic_cli.constants import OL_CONTACT_ITEM
 
     contact = FakeContact("c1", "Alice Smith", email="alice@example.com", company="Acme")
     folder = FakeFolder("Contacts", items=[contact], default_item_type=OL_CONTACT_ITEM)
@@ -261,8 +261,8 @@ def test_search_contacts_matches_local_folder_contacts():
 
 
 def test_search_contacts_includes_directory_and_dedupes_by_email():
-    from olx.client.contacts import search_contacts
-    from olx.constants import OL_CONTACT_ITEM
+    from outlook_classic_cli.client.contacts import search_contacts
+    from outlook_classic_cli.constants import OL_CONTACT_ITEM
 
     contact = FakeContact("c1", "Alice Smith", email="alice@example.com")
     folder = FakeFolder("Contacts", items=[contact], default_item_type=OL_CONTACT_ITEM)
@@ -286,8 +286,8 @@ def test_search_contacts_includes_directory_and_dedupes_by_email():
 
 
 def test_search_contacts_skips_directory_when_limit_already_reached():
-    from olx.client.contacts import search_contacts
-    from olx.constants import OL_CONTACT_ITEM
+    from outlook_classic_cli.client.contacts import search_contacts
+    from outlook_classic_cli.constants import OL_CONTACT_ITEM
 
     contact = FakeContact("c1", "Alice Smith", email="alice@example.com")
     folder = FakeFolder("Contacts", items=[contact], default_item_type=OL_CONTACT_ITEM)
@@ -301,7 +301,7 @@ def test_search_contacts_skips_directory_when_limit_already_reached():
 
 
 def test_search_directory_returns_empty_when_gal_unavailable():
-    from olx.client.contacts import search_contacts
+    from outlook_classic_cli.client.contacts import search_contacts
 
     namespace = FakeNamespace(stores=[], gal_error=RuntimeError("no exchange account"))
 
@@ -312,7 +312,7 @@ def test_search_directory_returns_empty_when_gal_unavailable():
 
 
 def test_search_directory_handles_entry_without_exchange_user():
-    from olx.client.contacts import search_contacts
+    from outlook_classic_cli.client.contacts import search_contacts
 
     entry = FakeAddressEntry("Bob Public", exu_error=RuntimeError("not an exchange entry"))
     namespace = FakeNamespace(stores=[], gal=FakeGAL([entry]))
@@ -330,7 +330,7 @@ def test_search_directory_handles_entry_without_exchange_user():
 
 
 def test_get_contact_returns_full_detail():
-    from olx.client.contacts import get_contact
+    from outlook_classic_cli.client.contacts import get_contact
 
     contact = FakeContact(
         "c1",
@@ -358,7 +358,7 @@ def test_get_contact_returns_full_detail():
 
 
 def test_resolve_name_returns_unresolved_note():
-    from olx.client.contacts import resolve_name
+    from outlook_classic_cli.client.contacts import resolve_name
 
     namespace = FakeNamespace(recipient=FakeRecipient(resolved=False))
 
@@ -370,7 +370,7 @@ def test_resolve_name_returns_unresolved_note():
 
 
 def test_resolve_name_resolved_with_exchange_user_smtp():
-    from olx.client.contacts import resolve_name
+    from outlook_classic_cli.client.contacts import resolve_name
 
     entry = FakeAddressEntry(
         "Alice Smith", address="alice-legacy", exu=FakeExchangeUser(primary_smtp="alice@example.com")
@@ -388,7 +388,7 @@ def test_resolve_name_resolved_with_exchange_user_smtp():
 
 
 def test_resolve_name_resolved_without_exchange_user_falls_back_to_address():
-    from olx.client.contacts import resolve_name
+    from outlook_classic_cli.client.contacts import resolve_name
 
     entry = FakeAddressEntry("External Contact", address="ext@example.com", exu_error=RuntimeError("not exchange"))
     namespace = FakeNamespace(recipient=FakeRecipient(resolved=True, address_entry=entry))

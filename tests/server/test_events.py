@@ -10,8 +10,12 @@ from __future__ import annotations
 
 import datetime as dt
 
-from olx.constants import OL_CLASS_MAIL
-from olx.server.events import NewMailPoller, _folder_path, build_mail_event_payload
+from outlook_classic_cli.constants import OL_CLASS_MAIL
+from outlook_classic_cli.server.events import (
+    NewMailPoller,
+    _folder_path,
+    build_mail_event_payload,
+)
 
 
 class _FakeAttachments:
@@ -168,7 +172,7 @@ def test_poll_watches_only_requested_folders_when_specified(monkeypatch):
     other = _FakeFolder("Projects", items=[other_item])
     namespace = _FakeNamespace(inbox)
 
-    from olx.server import events as events_module
+    from outlook_classic_cli.server import events as events_module
 
     monkeypatch.setattr(events_module, "resolve_folder", lambda ns, path: other)
 
@@ -205,7 +209,7 @@ def test_scoped_event_is_attributed_to_the_subscribed_spec(monkeypatch):
     inbox = _FakeFolder("Inbox", parent=store_root, items=[_FakeItem("m", now + dt.timedelta(seconds=5))])
     namespace = _FakeNamespace(inbox)
 
-    from olx.server import events as events_module
+    from outlook_classic_cli.server import events as events_module
 
     monkeypatch.setattr(events_module, "resolve_folder", lambda ns, path: inbox)
 
@@ -229,7 +233,7 @@ def test_subfolder_of_a_watched_root_inherits_the_root_spec(monkeypatch):
     archive.Parent = projects
     namespace = _FakeNamespace(_FakeFolder("Inbox"))
 
-    from olx.server import events as events_module
+    from outlook_classic_cli.server import events as events_module
 
     monkeypatch.setattr(events_module, "resolve_folder", lambda ns, path: projects)
 
@@ -268,7 +272,7 @@ def test_two_specs_resolving_to_one_folder_both_match(monkeypatch):
     inbox = _FakeFolder("Inbox", items=[_FakeItem("m", now + dt.timedelta(seconds=5))])
     namespace = _FakeNamespace(inbox)
 
-    from olx.server import events as events_module
+    from outlook_classic_cli.server import events as events_module
 
     monkeypatch.setattr(events_module, "resolve_folder", lambda ns, path: inbox)
 
@@ -289,7 +293,7 @@ def test_poll_skips_unresolvable_watched_folder(monkeypatch):
     inbox = _FakeFolder("Inbox", items=[inbox_item])
     namespace = _FakeNamespace(inbox)
 
-    from olx.server import events as events_module
+    from outlook_classic_cli.server import events as events_module
 
     def _raise(ns, path):
         raise RuntimeError(f"not found: {path}")

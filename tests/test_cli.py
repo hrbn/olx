@@ -24,7 +24,7 @@ sys.modules["win32com"].client = sys.modules["win32com.client"]  # type: ignore[
 
 from typer.testing import CliRunner  # noqa: E402
 
-from olx import cli  # noqa: E402
+from outlook_classic_cli import cli  # noqa: E402
 
 CLIENT_MODULES = [
     "mail", "folders", "calendar", "contacts", "tasks",
@@ -53,7 +53,7 @@ def recorded(monkeypatch):
         return record_call
 
     for mod_name in CLIENT_MODULES:
-        mod = importlib.import_module(f"olx.client.{mod_name}")
+        mod = importlib.import_module(f"outlook_classic_cli.client.{mod_name}")
         for attr in dir(mod):
             obj = getattr(mod, attr)
             if callable(obj) and not attr.startswith("_") and getattr(obj, "__module__", None) == mod.__name__:
@@ -70,7 +70,7 @@ def recorded(monkeypatch):
         def __exit__(self, *a):
             return False
 
-    import olx.connection as connection
+    import outlook_classic_cli.connection as connection
     monkeypatch.setattr(connection, "OutlookConnection", FakeConn)
     return calls
 
@@ -103,11 +103,11 @@ def test_unknown_group_errors():
 def test_version_prints_version_and_repository_url():
     from importlib.metadata import version
 
-    from olx import REPOSITORY_URL
+    from outlook_classic_cli import REPOSITORY_URL
 
     result = runner.invoke(cli.app, ["--version"])
     assert result.exit_code == 0
-    assert result.stdout.splitlines() == [f"olx {version('olx')}", REPOSITORY_URL]
+    assert result.stdout.splitlines() == [f"ol {version('outlook-classic-cli')}", REPOSITORY_URL]
 
 
 def test_version_is_eager_and_skips_the_command():
@@ -194,7 +194,7 @@ def test_every_command_dispatches_with_valid_kwargs(recorded, argv, module, func
     assert (module, function) in recorded
 
 
-# Commands that don't dispatch to an olx.client.* function (and so
+# Commands that don't dispatch to an outlook_classic_cli.client.* function (and so
 # can't use the recorder/COMMAND_DISPATCH machinery) get their own
 # dedicated wiring test instead — see test_serve_command_wires_to_server_app.
 NON_CLIENT_COMMANDS = {("serve",)}
@@ -222,11 +222,11 @@ def test_command_dispatch_table_covers_every_command():
 
 
 def test_serve_command_wires_to_server_app(monkeypatch):
-    """'olx serve' has no client dispatch; verify it wires to uvicorn instead."""
+    """'ol serve' has no client dispatch; verify it wires to uvicorn instead."""
     uvicorn = pytest.importorskip("uvicorn")
-    pytest.importorskip("olx.server.app")
+    pytest.importorskip("outlook_classic_cli.server.app")
 
-    import olx.server.app as server_app
+    import outlook_classic_cli.server.app as server_app
 
     calls = {}
 
@@ -452,7 +452,7 @@ def test_json_flag_no_longer_exists(recorded):
 
 def _raise_on_connect(monkeypatch, exc):
     """Make entering the Outlook connection raise ``exc``."""
-    import olx.connection as connection
+    import outlook_classic_cli.connection as connection
 
     class Boom:
         def __init__(self, *a, **k):
@@ -468,7 +468,7 @@ def _raise_on_connect(monkeypatch, exc):
 
 
 def test_connection_error_exit_code(monkeypatch):
-    import olx.connection as connection
+    import outlook_classic_cli.connection as connection
 
     _raise_on_connect(monkeypatch, connection.OutlookConnectionError("no outlook"))
     rc, _ = run(["account", "whoami"])
@@ -476,7 +476,7 @@ def test_connection_error_exit_code(monkeypatch):
 
 
 def test_outlook_error_exit_code(monkeypatch):
-    from olx.errors import OutlookError
+    from outlook_classic_cli.errors import OutlookError
 
     _raise_on_connect(monkeypatch, OutlookError("item not found"))
     result = runner.invoke(cli.app, ["account", "whoami"])

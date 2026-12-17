@@ -1,6 +1,10 @@
 """Tests for errors — disconnect detection and COM-error formatting."""
 
-from olx.errors import OutlookError, format_com_error, is_disconnect_error
+from outlook_classic_cli.errors import (
+    OutlookError,
+    format_com_error,
+    is_disconnect_error,
+)
 
 
 class FakeComError(Exception):

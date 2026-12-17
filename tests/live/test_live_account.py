@@ -1,4 +1,4 @@
-"""Live coverage for olx.client.account.
+"""Live coverage for outlook_classic_cli.client.account.
 
 Mostly read-only, except ``test_set_out_of_office_round_trips`` which
 briefly flips the real Automatic Replies state and restores it — see
@@ -11,14 +11,14 @@ import os
 
 import pytest
 
-from olx.client.account import (
+from outlook_classic_cli.client.account import (
     get_out_of_office,
     list_mailboxes,
     open_shared_mailbox,
     set_out_of_office,
     whoami,
 )
-from olx.errors import OutlookError
+from outlook_classic_cli.errors import OutlookError
 
 pytestmark = pytest.mark.live
 
@@ -54,8 +54,8 @@ def test_list_mailboxes_includes_default_store(outlook_conn):
 
 
 @pytest.mark.skipif(
-    not os.environ.get("OLX_TEST_OOO_WRITE"),
-    reason="set OLX_TEST_OOO_WRITE=1 to exercise this test — it briefly "
+    not os.environ.get("OL_TEST_OOO_WRITE"),
+    reason="set OL_TEST_OOO_WRITE=1 to exercise this test — it briefly "
     "flips the real Automatic Replies state",
 )
 def test_set_out_of_office_round_trips(outlook_conn):
@@ -86,13 +86,13 @@ def test_set_out_of_office_round_trips(outlook_conn):
 
 
 @pytest.mark.skipif(
-    not os.environ.get("OLX_TEST_SHARED_MAILBOX"),
-    reason="set OLX_TEST_SHARED_MAILBOX to an SMTP address you have "
+    not os.environ.get("OL_TEST_SHARED_MAILBOX"),
+    reason="set OL_TEST_SHARED_MAILBOX to an SMTP address you have "
     "delegate/Full Access to, to exercise this test",
 )
 def test_open_shared_mailbox(outlook_conn):
     outlook, namespace = outlook_conn
-    email = os.environ["OLX_TEST_SHARED_MAILBOX"]
+    email = os.environ["OL_TEST_SHARED_MAILBOX"]
 
     result = open_shared_mailbox(outlook, namespace, email=email)
 

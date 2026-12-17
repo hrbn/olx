@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Register a webhook subscription against a running `olx serve` instance.
+"""Register a webhook subscription against a running `ol serve` instance.
 
 Standalone (stdlib-only) so it can be run without installing the project —
 just needs network access to the API server.
 
 Examples:
-    python scripts/register_webhook.py https://example.com/hooks/olx
-    python scripts/register_webhook.py https://example.com/hooks/olx \\
+    python scripts/register_webhook.py https://example.com/hooks/ol
+    python scripts/register_webhook.py https://example.com/hooks/ol \\
         --folder "Inbox/Projects" --folder "Inbox/Support" \\
         --event mail.received --api-key change-me
 """
@@ -63,13 +63,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--server",
-        default=os.environ.get("OLX_SERVER_URL", "http://127.0.0.1:8742"),
-        help="Base URL of the olx API server (default: %(default)s, or $OLX_SERVER_URL).",
+        default=os.environ.get("OL_SERVER_URL", "http://127.0.0.1:8742"),
+        help="Base URL of the ol API server (default: %(default)s, or $OL_SERVER_URL).",
     )
     parser.add_argument(
         "--api-key",
-        default=os.environ.get("OLX_API_KEY"),
-        help="Value for the X-API-Key header (default: $OLX_API_KEY).",
+        default=os.environ.get("OL_API_KEY"),
+        help="Value for the X-API-Key header (default: $OL_API_KEY).",
     )
     return parser.parse_args(argv)
 
@@ -114,7 +114,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
 
     if not args.api_key:
-        raise SystemExit("An API key is required: pass --api-key or set OLX_API_KEY.")
+        raise SystemExit("An API key is required: pass --api-key or set OL_API_KEY.")
 
     sub = register_webhook(
         server=args.server,
@@ -130,7 +130,7 @@ def main(argv: list[str] | None = None) -> None:
     print(f"  folders: {', '.join(sub['folders']) or '(all watched folders)'}")
     print(f"  secret:  {sub['secret']}")
     print("\nSave the secret now — it won't be shown again. Use it to verify")
-    print("X-Olx-Signature (HMAC-SHA256 over the raw request body) on deliveries.")
+    print("X-Ol-Signature (HMAC-SHA256 over the raw request body) on deliveries.")
 
 
 if __name__ == "__main__":

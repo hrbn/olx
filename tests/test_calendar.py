@@ -1,4 +1,4 @@
-"""Tests for olx.client.calendar — events CRUD and meeting response."""
+"""Tests for outlook_classic_cli.client.calendar — events CRUD and meeting response."""
 
 import sys
 
@@ -130,7 +130,7 @@ class FakeOutlook:
 
 
 def test_list_events_returns_summaries_within_window():
-    from olx.client.calendar import list_events
+    from outlook_classic_cli.client.calendar import list_events
 
     events = [FakeEvent(entry_id="e1"), FakeEvent(entry_id="e2")]
     namespace = FakeNamespace(events=events)
@@ -143,7 +143,7 @@ def test_list_events_returns_summaries_within_window():
 
 
 def test_list_events_respects_limit_and_defaults():
-    from olx.client.calendar import list_events
+    from outlook_classic_cli.client.calendar import list_events
 
     events = [FakeEvent(entry_id=f"e{i}") for i in range(5)]
     namespace = FakeNamespace(events=events)
@@ -155,7 +155,7 @@ def test_list_events_respects_limit_and_defaults():
 
 
 def test_get_event_returns_full_detail_with_attendees():
-    from olx.client.calendar import get_event
+    from outlook_classic_cli.client.calendar import get_event
 
     recipient = FakeRecipient(name="Alice", address="alice@example.com", rtype=1, response=3)
     event = FakeEvent(entry_id="e1", recipients=[recipient], body="agenda notes")
@@ -170,7 +170,7 @@ def test_get_event_returns_full_detail_with_attendees():
 
 
 def test_get_event_no_recipients_yields_empty_attendees():
-    from olx.client.calendar import get_event
+    from outlook_classic_cli.client.calendar import get_event
 
     event = FakeEvent(entry_id="e1", recipients=[])
     namespace = FakeNamespace(item_by_id={"e1": event})
@@ -181,7 +181,7 @@ def test_get_event_no_recipients_yields_empty_attendees():
 
 
 def test_create_event_basic():
-    from olx.client.calendar import create_event
+    from outlook_classic_cli.client.calendar import create_event
 
     outlook = FakeOutlook()
     namespace = FakeNamespace()
@@ -205,8 +205,8 @@ def test_create_event_basic():
 
 
 def test_create_event_with_attendees_sends_meeting_request():
-    from olx.client.calendar import create_event
-    from olx.constants import OL_MEETING
+    from outlook_classic_cli.client.calendar import create_event
+    from outlook_classic_cli.constants import OL_MEETING
 
     outlook = FakeOutlook()
     namespace = FakeNamespace()
@@ -228,8 +228,8 @@ def test_create_event_with_attendees_sends_meeting_request():
 
 
 def test_create_event_with_recurrence_applies_pattern():
-    from olx.client.calendar import create_event
-    from olx.schemas import Recurrence
+    from outlook_classic_cli.client.calendar import create_event
+    from outlook_classic_cli.schemas import Recurrence
 
     outlook = FakeOutlook()
     namespace = FakeNamespace()
@@ -272,7 +272,7 @@ def test_create_event_with_recurrence_applies_pattern():
 
 
 def test_create_event_without_reminder():
-    from olx.client.calendar import create_event
+    from outlook_classic_cli.client.calendar import create_event
 
     outlook = FakeOutlook()
     namespace = FakeNamespace()
@@ -291,7 +291,7 @@ def test_create_event_without_reminder():
 
 
 def test_update_event_applies_only_provided_fields():
-    from olx.client.calendar import update_event
+    from outlook_classic_cli.client.calendar import update_event
 
     event = FakeEvent(entry_id="e1", subject="Old", location="Old Room")
     namespace = FakeNamespace(item_by_id={"e1": event})
@@ -305,7 +305,7 @@ def test_update_event_applies_only_provided_fields():
 
 
 def test_update_event_updates_start_end_body():
-    from olx.client.calendar import update_event
+    from outlook_classic_cli.client.calendar import update_event
 
     event = FakeEvent(entry_id="e1")
     namespace = FakeNamespace(item_by_id={"e1": event})
@@ -325,7 +325,7 @@ def test_update_event_updates_start_end_body():
 
 
 def test_delete_event_removes_item():
-    from olx.client.calendar import delete_event
+    from outlook_classic_cli.client.calendar import delete_event
 
     event = FakeEvent(entry_id="e1", subject="Doomed")
     namespace = FakeNamespace(item_by_id={"e1": event})
@@ -337,8 +337,8 @@ def test_delete_event_removes_item():
 
 
 def test_respond_event_accepts_and_sends_by_default():
-    from olx.client.calendar import respond_event
-    from olx.constants import OL_MEETING_ACCEPTED
+    from outlook_classic_cli.client.calendar import respond_event
+    from outlook_classic_cli.constants import OL_MEETING_ACCEPTED
 
     event = FakeEvent(entry_id="e1")
     namespace = FakeNamespace(item_by_id={"e1": event})
@@ -350,7 +350,7 @@ def test_respond_event_accepts_and_sends_by_default():
 
 
 def test_respond_event_without_sending_response():
-    from olx.client.calendar import respond_event
+    from outlook_classic_cli.client.calendar import respond_event
 
     event = FakeEvent(entry_id="e1")
     namespace = FakeNamespace(item_by_id={"e1": event})
@@ -361,8 +361,8 @@ def test_respond_event_without_sending_response():
 
 
 def test_respond_event_rejects_invalid_response():
-    from olx.client.calendar import respond_event
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.calendar import respond_event
+    from outlook_classic_cli.errors import OutlookError
 
     event = FakeEvent(entry_id="e1")
     namespace = FakeNamespace(item_by_id={"e1": event})

@@ -1,4 +1,4 @@
-"""Live coverage for olx.client.mail.
+"""Live coverage for outlook_classic_cli.client.mail.
 
 ``reply_mail`` and ``forward_mail`` are intentionally NOT covered here.
 Both call ``.Send()`` unconditionally with no draft-only mode, and Outlook's
@@ -15,8 +15,8 @@ from __future__ import annotations
 
 import pytest
 
-from olx.client.folders import get_item_by_id
-from olx.client.mail import (
+from outlook_classic_cli.client.folders import get_item_by_id
+from outlook_classic_cli.client.mail import (
     delete_mail,
     edit_draft,
     get_conversation_thread,
@@ -30,8 +30,8 @@ from olx.client.mail import (
     search_mails,
     send_mail,
 )
-from olx.constants import OL_MAIL_ITEM
-from olx.errors import OutlookError
+from outlook_classic_cli.constants import OL_MAIL_ITEM
+from outlook_classic_cli.errors import OutlookError
 
 pytestmark = pytest.mark.live
 
@@ -135,7 +135,7 @@ def test_mark_mail_toggles_read_and_flag(outlook_conn, draft_mail):
 
 def test_move_mail_between_test_subfolders(outlook_conn, mail_test_folder, draft_mail, test_marker):
     outlook, namespace = outlook_conn
-    from olx.client.folders import create_folder
+    from outlook_classic_cli.client.folders import create_folder
 
     target = create_folder(outlook, namespace, parent=mail_test_folder.path, name="MoveTarget")
     try:
