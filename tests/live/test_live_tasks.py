@@ -1,4 +1,4 @@
-"""Live coverage for olx.client.tasks.
+"""Live coverage for outlook_classic_cli.client.tasks.
 
 ``list_tasks``/``create_task`` have no folder-scoping — they always hit the
 default Tasks folder — so every task created here is tagged with
@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from olx.client.folders import get_item_by_id
-from olx.client.tasks import complete_task, create_task, get_task, list_tasks, search_tasks
+from outlook_classic_cli.client.folders import get_item_by_id
+from outlook_classic_cli.client.tasks import complete_task, create_task, get_task, list_tasks, search_tasks
 
 pytestmark = pytest.mark.live
 

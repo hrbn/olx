@@ -1,4 +1,4 @@
-"""Tests for olx.client.rules — list_rules/toggle_rule."""
+"""Tests for outlook_classic_cli.client.rules — list_rules/toggle_rule."""
 
 import sys
 
@@ -45,7 +45,7 @@ class FakeNamespace:
 
 
 def test_list_rules_returns_index_name_enabled():
-    from olx.client.rules import list_rules
+    from outlook_classic_cli.client.rules import list_rules
 
     rules = FakeRules([FakeRule("Move newsletters", True), FakeRule("Archive old", False)])
     namespace = FakeNamespace(rules)
@@ -62,7 +62,7 @@ def test_list_rules_returns_index_name_enabled():
 
 
 def test_toggle_rule_enables_matching_rule_and_saves():
-    from olx.client.rules import toggle_rule
+    from outlook_classic_cli.client.rules import toggle_rule
 
     rules = FakeRules([FakeRule("Move newsletters", False)])
     namespace = FakeNamespace(rules)
@@ -75,8 +75,8 @@ def test_toggle_rule_enables_matching_rule_and_saves():
 
 
 def test_toggle_rule_raises_when_rule_not_found():
-    from olx.client.rules import toggle_rule
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.rules import toggle_rule
+    from outlook_classic_cli.errors import OutlookError
 
     rules = FakeRules([FakeRule("Move newsletters", False)])
     namespace = FakeNamespace(rules)

@@ -1,4 +1,4 @@
-"""Tests for olx.client.mail — get_conversation_thread."""
+"""Tests for outlook_classic_cli.client.mail — get_conversation_thread."""
 
 import datetime as dt
 import sys
@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(
 
 class FakeMailItem:
     def __init__(self, entry_id, subject, received=None, conversation_id=None):
-        from olx.constants import OL_CLASS_MAIL
+        from outlook_classic_cli.constants import OL_CLASS_MAIL
 
         self.EntryID = entry_id
         self.Subject = subject
@@ -69,7 +69,7 @@ class FakeNamespace:
 
 
 def test_get_conversation_thread_walks_tree_and_sorts_by_time():
-    from olx.client.mail import get_conversation_thread
+    from outlook_classic_cli.client.mail import get_conversation_thread
 
     root = FakeMailItem("m1", "Root", received=dt.datetime(2026, 1, 1, 9, 0))
     child1 = FakeMailItem("m2", "Reply 1", received=dt.datetime(2026, 1, 1, 10, 0))
@@ -92,7 +92,7 @@ def test_get_conversation_thread_walks_tree_and_sorts_by_time():
 
 
 def test_get_conversation_thread_falls_back_when_conversation_returns_none():
-    from olx.client.mail import get_conversation_thread
+    from outlook_classic_cli.client.mail import get_conversation_thread
 
     anchor = FakeMailItem("m1", "Root", received=dt.datetime(2026, 1, 1, 9, 0), conversation_id="conv-1")
     same_thread = FakeMailItem("m2", "Reply", received=dt.datetime(2026, 1, 1, 10, 0), conversation_id="conv-1")
@@ -110,7 +110,7 @@ def test_get_conversation_thread_falls_back_when_conversation_returns_none():
 
 
 def test_get_conversation_thread_falls_back_when_get_conversation_raises():
-    from olx.client.mail import get_conversation_thread
+    from outlook_classic_cli.client.mail import get_conversation_thread
 
     anchor = FakeMailItem("m1", "Root", received=dt.datetime(2026, 1, 1, 9, 0), conversation_id="conv-1")
     anchor._conversation_error = RuntimeError("conversation view unavailable")

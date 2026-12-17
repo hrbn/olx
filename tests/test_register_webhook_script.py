@@ -1,7 +1,7 @@
 """Tests for the standalone scripts/register_webhook.py helper.
 
 Loaded by path rather than imported: the script is deliberately outside
-the package (stdlib-only, runnable without installing olx).
+the package (stdlib-only, runnable without installing outlook-classic-cli).
 """
 
 from __future__ import annotations
@@ -24,13 +24,13 @@ def test_load_dotenv_strips_only_matched_surrounding_quotes(tmp_path, monkeypatc
     script = _load_script()
     env = tmp_path / ".env"
     env.write_text(
-        'OLX_SCRIPT_QUOTED="quoted value"\nOLX_SCRIPT_TRAILING=ab"\n',
+        'OL_SCRIPT_QUOTED="quoted value"\nOL_SCRIPT_TRAILING=ab"\n',
         encoding="utf-8",
     )
-    monkeypatch.delenv("OLX_SCRIPT_QUOTED", raising=False)
-    monkeypatch.delenv("OLX_SCRIPT_TRAILING", raising=False)
+    monkeypatch.delenv("OL_SCRIPT_QUOTED", raising=False)
+    monkeypatch.delenv("OL_SCRIPT_TRAILING", raising=False)
 
     script.load_dotenv(env)
 
-    assert os.environ["OLX_SCRIPT_QUOTED"] == "quoted value"
-    assert os.environ["OLX_SCRIPT_TRAILING"] == 'ab"'
+    assert os.environ["OL_SCRIPT_QUOTED"] == "quoted value"
+    assert os.environ["OL_SCRIPT_TRAILING"] == 'ab"'

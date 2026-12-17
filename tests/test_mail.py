@@ -1,4 +1,4 @@
-"""Tests for olx.client.mail — list/search/send/reply/forward/move/attachments."""
+"""Tests for outlook_classic_cli.client.mail — list/search/send/reply/forward/move/attachments."""
 
 import os
 import sys
@@ -54,7 +54,7 @@ class FakeMailItem:
         sent=False,
         attachments=None,
     ):
-        from olx.constants import OL_CLASS_MAIL
+        from outlook_classic_cli.constants import OL_CLASS_MAIL
 
         self.EntryID = entry_id
         self.Subject = subject
@@ -141,8 +141,8 @@ class FakeNamespace:
 
 
 def test_list_mails_returns_summaries_and_pagination():
-    from olx.client.mail import list_mails
-    from olx.constants import OL_FOLDER_INBOX
+    from outlook_classic_cli.client.mail import list_mails
+    from outlook_classic_cli.constants import OL_FOLDER_INBOX
 
     items = [FakeMailItem(f"m{i}", subject=f"Subject {i}") for i in range(3)]
     folder = FakeFolder(items, name="Inbox")
@@ -157,8 +157,8 @@ def test_list_mails_returns_summaries_and_pagination():
 
 
 def test_list_mails_filters_by_from_address():
-    from olx.client.mail import list_mails
-    from olx.constants import OL_FOLDER_INBOX
+    from outlook_classic_cli.client.mail import list_mails
+    from outlook_classic_cli.constants import OL_FOLDER_INBOX
 
     items = [
         FakeMailItem("m1", sender_email="alice@example.com"),
@@ -174,8 +174,8 @@ def test_list_mails_filters_by_from_address():
 
 
 def test_list_mails_unread_and_date_filters_build_restrict_clause():
-    from olx.client.mail import list_mails
-    from olx.constants import OL_FOLDER_INBOX
+    from outlook_classic_cli.client.mail import list_mails
+    from outlook_classic_cli.constants import OL_FOLDER_INBOX
 
     items = [FakeMailItem("m1")]
     folder = FakeFolder(items)
@@ -193,8 +193,8 @@ def test_list_mails_unread_and_date_filters_build_restrict_clause():
 
 
 def test_list_mails_skips_offset_and_ignores_non_mail_class():
-    from olx.client.mail import list_mails
-    from olx.constants import OL_FOLDER_INBOX
+    from outlook_classic_cli.client.mail import list_mails
+    from outlook_classic_cli.constants import OL_FOLDER_INBOX
 
     items = [
         FakeMailItem("m1"),
@@ -213,8 +213,8 @@ def test_list_mails_skips_offset_and_ignores_non_mail_class():
 
 
 def test_mail_summary_reports_has_attachments():
-    from olx.client.mail import list_mails
-    from olx.constants import OL_FOLDER_INBOX
+    from outlook_classic_cli.client.mail import list_mails
+    from outlook_classic_cli.constants import OL_FOLDER_INBOX
 
     item = FakeMailItem("m1", attachments=[FakeAttachment("file.txt")])
     folder = FakeFolder([item])
@@ -231,8 +231,8 @@ def test_mail_summary_reports_has_attachments():
 
 
 def test_search_mails_subject_scope():
-    from olx.client.mail import search_mails
-    from olx.constants import OL_FOLDER_INBOX
+    from outlook_classic_cli.client.mail import search_mails
+    from outlook_classic_cli.constants import OL_FOLDER_INBOX
 
     items = [FakeMailItem("m1", subject="Quarterly Budget Review")]
     folder = FakeFolder(items)
@@ -245,8 +245,8 @@ def test_search_mails_subject_scope():
 
 
 def test_search_mails_sender_scope():
-    from olx.client.mail import search_mails
-    from olx.constants import OL_FOLDER_INBOX
+    from outlook_classic_cli.client.mail import search_mails
+    from outlook_classic_cli.constants import OL_FOLDER_INBOX
 
     items = [FakeMailItem("m1", sender_name="Alice Smith")]
     folder = FakeFolder(items)
@@ -258,8 +258,8 @@ def test_search_mails_sender_scope():
 
 
 def test_search_mails_dasl_scope_passthrough():
-    from olx.client.mail import search_mails
-    from olx.constants import OL_FOLDER_INBOX
+    from outlook_classic_cli.client.mail import search_mails
+    from outlook_classic_cli.constants import OL_FOLDER_INBOX
 
     items = [FakeMailItem("m1")]
     folder = FakeFolder(items)
@@ -271,8 +271,8 @@ def test_search_mails_dasl_scope_passthrough():
 
 
 def test_search_mails_subject_body_multiword_requires_all_remaining():
-    from olx.client.mail import search_mails
-    from olx.constants import OL_FOLDER_INBOX
+    from outlook_classic_cli.client.mail import search_mails
+    from outlook_classic_cli.constants import OL_FOLDER_INBOX
 
     items = [
         FakeMailItem("m1", subject="Quarterly Budget Review", body="looks good"),
@@ -288,8 +288,8 @@ def test_search_mails_subject_body_multiword_requires_all_remaining():
 
 
 def test_search_mails_respects_limit():
-    from olx.client.mail import search_mails
-    from olx.constants import OL_FOLDER_INBOX
+    from outlook_classic_cli.client.mail import search_mails
+    from outlook_classic_cli.constants import OL_FOLDER_INBOX
 
     items = [FakeMailItem(f"m{i}", subject="Budget") for i in range(5)]
     folder = FakeFolder(items)
@@ -306,7 +306,7 @@ def test_search_mails_respects_limit():
 
 
 def test_get_mail_truncates_long_body():
-    from olx.client.mail import get_mail
+    from outlook_classic_cli.client.mail import get_mail
 
     item = FakeMailItem("m1", body="x" * 100)
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -319,7 +319,7 @@ def test_get_mail_truncates_long_body():
 
 
 def test_get_mail_includes_html_when_requested():
-    from olx.client.mail import get_mail
+    from outlook_classic_cli.client.mail import get_mail
 
     item = FakeMailItem("m1")
     item.HTMLBody = "<p>hi</p>"
@@ -331,7 +331,7 @@ def test_get_mail_includes_html_when_requested():
 
 
 def test_get_mail_without_body():
-    from olx.client.mail import get_mail
+    from outlook_classic_cli.client.mail import get_mail
 
     item = FakeMailItem("m1", body="secret")
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -342,7 +342,7 @@ def test_get_mail_without_body():
 
 
 def test_get_mail_lists_attachments():
-    from olx.client.mail import get_mail
+    from outlook_classic_cli.client.mail import get_mail
 
     item = FakeMailItem("m1", attachments=[FakeAttachment("a.txt"), FakeAttachment("b.txt")])
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -354,7 +354,7 @@ def test_get_mail_lists_attachments():
 
 
 def test_get_mail_headers_disconnect_error_propagates():
-    from olx.client.mail import get_mail_headers
+    from outlook_classic_cli.client.mail import get_mail_headers
 
     class DisconnectError(Exception):
         pass
@@ -380,7 +380,7 @@ def test_get_mail_headers_disconnect_error_propagates():
 
 
 def test_send_mail_sends_with_all_fields(tmp_path):
-    from olx.client.mail import send_mail
+    from outlook_classic_cli.client.mail import send_mail
 
     attachment_path = tmp_path / "file.txt"
     attachment_path.write_text("content")
@@ -413,7 +413,7 @@ def test_send_mail_sends_with_all_fields(tmp_path):
 
 
 def test_send_mail_html_save_only():
-    from olx.client.mail import send_mail
+    from outlook_classic_cli.client.mail import send_mail
 
     class FakeOutlook:
         def CreateItem(self, _kind):
@@ -427,7 +427,7 @@ def test_send_mail_html_save_only():
 
 
 def test_edit_draft_updates_fields():
-    from olx.client.mail import edit_draft
+    from outlook_classic_cli.client.mail import edit_draft
 
     draft = FakeMailItem("d1", subject="Old")
     namespace = FakeNamespace(item_by_id={"d1": draft})
@@ -441,8 +441,8 @@ def test_edit_draft_updates_fields():
 
 
 def test_edit_draft_rejects_non_mail_item():
-    from olx.client.mail import edit_draft
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.mail import edit_draft
+    from outlook_classic_cli.errors import OutlookError
 
     draft = FakeMailItem("d1", klass=48)
     namespace = FakeNamespace(item_by_id={"d1": draft})
@@ -452,8 +452,8 @@ def test_edit_draft_rejects_non_mail_item():
 
 
 def test_edit_draft_rejects_already_sent():
-    from olx.client.mail import edit_draft
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.mail import edit_draft
+    from outlook_classic_cli.errors import OutlookError
 
     draft = FakeMailItem("d1", sent=True)
     namespace = FakeNamespace(item_by_id={"d1": draft})
@@ -463,7 +463,7 @@ def test_edit_draft_rejects_already_sent():
 
 
 def test_edit_draft_html_body():
-    from olx.client.mail import edit_draft
+    from outlook_classic_cli.client.mail import edit_draft
 
     draft = FakeMailItem("d1")
     namespace = FakeNamespace(item_by_id={"d1": draft})
@@ -474,7 +474,7 @@ def test_edit_draft_html_body():
 
 
 def test_send_draft_success():
-    from olx.client.mail import send_draft
+    from outlook_classic_cli.client.mail import send_draft
 
     draft = FakeMailItem("d1", subject="Ready")
     namespace = FakeNamespace(item_by_id={"d1": draft})
@@ -486,8 +486,8 @@ def test_send_draft_success():
 
 
 def test_send_draft_rejects_non_mail():
-    from olx.client.mail import send_draft
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.mail import send_draft
+    from outlook_classic_cli.errors import OutlookError
 
     draft = FakeMailItem("d1", klass=48)
     namespace = FakeNamespace(item_by_id={"d1": draft})
@@ -497,8 +497,8 @@ def test_send_draft_rejects_non_mail():
 
 
 def test_send_draft_rejects_already_sent():
-    from olx.client.mail import send_draft
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.mail import send_draft
+    from outlook_classic_cli.errors import OutlookError
 
     draft = FakeMailItem("d1", sent=True)
     namespace = FakeNamespace(item_by_id={"d1": draft})
@@ -513,7 +513,7 @@ def test_send_draft_rejects_already_sent():
 
 
 def test_reply_mail_sends_reply_to_sender():
-    from olx.client.mail import reply_mail
+    from outlook_classic_cli.client.mail import reply_mail
 
     original = FakeMailItem("m1", subject="Original")
     namespace = FakeNamespace(item_by_id={"m1": original})
@@ -526,7 +526,7 @@ def test_reply_mail_sends_reply_to_sender():
 
 
 def test_reply_mail_reply_all_html_save_only():
-    from olx.client.mail import reply_mail
+    from outlook_classic_cli.client.mail import reply_mail
 
     original = FakeMailItem("m1", subject="Original")
     namespace = FakeNamespace(item_by_id={"m1": original})
@@ -540,7 +540,7 @@ def test_reply_mail_reply_all_html_save_only():
 
 
 def test_reply_mail_with_attachments(tmp_path):
-    from olx.client.mail import reply_mail
+    from outlook_classic_cli.client.mail import reply_mail
 
     attachment_path = tmp_path / "att.txt"
     attachment_path.write_text("x")
@@ -554,7 +554,7 @@ def test_reply_mail_with_attachments(tmp_path):
 
 
 def test_forward_mail_sends():
-    from olx.client.mail import forward_mail
+    from outlook_classic_cli.client.mail import forward_mail
 
     original = FakeMailItem("m1", subject="Original")
     namespace = FakeNamespace(item_by_id={"m1": original})
@@ -566,7 +566,7 @@ def test_forward_mail_sends():
 
 
 def test_forward_mail_html_cc_save_only():
-    from olx.client.mail import forward_mail
+    from outlook_classic_cli.client.mail import forward_mail
 
     original = FakeMailItem("m1", subject="Original")
     namespace = FakeNamespace(item_by_id={"m1": original})
@@ -586,7 +586,7 @@ def test_forward_mail_html_cc_save_only():
 
 
 def test_forward_mail_no_body():
-    from olx.client.mail import forward_mail
+    from outlook_classic_cli.client.mail import forward_mail
 
     original = FakeMailItem("m1")
     namespace = FakeNamespace(item_by_id={"m1": original})
@@ -602,8 +602,8 @@ def test_forward_mail_no_body():
 
 
 def test_move_mail_moves_to_target_folder():
-    from olx.client.mail import move_mail
-    from olx.constants import OL_FOLDER_SENT
+    from outlook_classic_cli.client.mail import move_mail
+    from outlook_classic_cli.constants import OL_FOLDER_SENT
 
     item = FakeMailItem("m1")
     target_folder = FakeFolder(name="Sent Items")
@@ -619,7 +619,7 @@ def test_move_mail_moves_to_target_folder():
 
 
 def test_delete_mail_deletes_item():
-    from olx.client.mail import delete_mail
+    from outlook_classic_cli.client.mail import delete_mail
 
     item = FakeMailItem("m1", subject="Bye")
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -631,7 +631,7 @@ def test_delete_mail_deletes_item():
 
 
 def test_mark_mail_updates_read_and_flag():
-    from olx.client.mail import mark_mail
+    from outlook_classic_cli.client.mail import mark_mail
 
     item = FakeMailItem("m1", unread=True, flag_status=0)
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -644,7 +644,7 @@ def test_mark_mail_updates_read_and_flag():
 
 
 def test_mark_mail_no_changes_when_none_passed():
-    from olx.client.mail import mark_mail
+    from outlook_classic_cli.client.mail import mark_mail
 
     item = FakeMailItem("m1", unread=True, flag_status=2)
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -661,7 +661,7 @@ def test_mark_mail_no_changes_when_none_passed():
 
 
 def test_list_attachments_returns_items():
-    from olx.client.mail import list_attachments
+    from outlook_classic_cli.client.mail import list_attachments
 
     item = FakeMailItem("m1", attachments=[FakeAttachment("a.pdf", size=500)])
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -673,7 +673,7 @@ def test_list_attachments_returns_items():
 
 
 def test_list_attachments_empty():
-    from olx.client.mail import list_attachments
+    from outlook_classic_cli.client.mail import list_attachments
 
     item = FakeMailItem("m1")
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -684,7 +684,7 @@ def test_list_attachments_empty():
 
 
 def test_save_attachments_saves_all(tmp_path):
-    from olx.client.mail import save_attachments
+    from outlook_classic_cli.client.mail import save_attachments
 
     item = FakeMailItem("m1", attachments=[FakeAttachment("a.txt"), FakeAttachment("b.txt")])
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -696,7 +696,7 @@ def test_save_attachments_saves_all(tmp_path):
 
 
 def test_save_attachments_selects_by_index(tmp_path):
-    from olx.client.mail import save_attachments
+    from outlook_classic_cli.client.mail import save_attachments
 
     item = FakeMailItem("m1", attachments=[FakeAttachment("a.txt"), FakeAttachment("b.txt")])
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -708,8 +708,8 @@ def test_save_attachments_selects_by_index(tmp_path):
 
 
 def test_save_attachments_index_out_of_range(tmp_path):
-    from olx.client.mail import save_attachments
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.mail import save_attachments
+    from outlook_classic_cli.errors import OutlookError
 
     item = FakeMailItem("m1", attachments=[FakeAttachment("a.txt")])
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -719,7 +719,7 @@ def test_save_attachments_index_out_of_range(tmp_path):
 
 
 def test_save_attachments_uniquifies_duplicate_filenames(tmp_path):
-    from olx.client.mail import save_attachments
+    from outlook_classic_cli.client.mail import save_attachments
 
     item = FakeMailItem("m1", attachments=[FakeAttachment("image.png"), FakeAttachment("image.png")])
     namespace = FakeNamespace(item_by_id={"m1": item})
@@ -745,8 +745,8 @@ def test_save_attachments_uniquifies_duplicate_filenames(tmp_path):
     ],
 )
 def test_save_attachments_rejects_unsafe_filenames(tmp_path, filename):
-    from olx.client.mail import save_attachments
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.mail import save_attachments
+    from outlook_classic_cli.errors import OutlookError
 
     item = FakeMailItem("m1", attachments=[FakeAttachment(filename)])
     namespace = FakeNamespace(item_by_id={"m1": item})

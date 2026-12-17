@@ -1,4 +1,4 @@
-"""Exception-handler -> HTTP status mapping tests (src/olx/server/errors.py).
+"""Exception-handler -> HTTP status mapping tests (src/outlook_classic_cli/server/errors.py).
 
 Each handler is exercised by making the underlying client call raise the
 target exception; the FakeWorker (tests/server/conftest.py) runs
@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import pytest
 
-from olx.connection import OutlookConnectionError
-from olx.errors import OutlookError
-from olx.server.worker import WorkerStopped
+from outlook_classic_cli.connection import OutlookConnectionError
+from outlook_classic_cli.errors import OutlookError
+from outlook_classic_cli.server.worker import WorkerStopped
 
 
 @pytest.mark.parametrize(
@@ -24,7 +24,7 @@ from olx.server.worker import WorkerStopped
     ],
 )
 def test_exception_mapped_to_status(client, auth_headers, monkeypatch, exc, status):
-    from olx.client import account as account_client
+    from outlook_classic_cli.client import account as account_client
 
     def raise_it(outlook, ns):
         raise exc
@@ -40,7 +40,7 @@ def test_exception_mapped_to_status(client, auth_headers, monkeypatch, exc, stat
 def test_unhandled_exception_mapped_to_500(app_and_worker, auth_headers, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from olx.client import account as account_client
+    from outlook_classic_cli.client import account as account_client
 
     def raise_it(outlook, ns):
         raise RuntimeError("boom")

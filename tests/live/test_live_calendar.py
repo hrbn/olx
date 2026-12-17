@@ -1,4 +1,4 @@
-"""Live coverage for olx.client.calendar.
+"""Live coverage for outlook_classic_cli.client.calendar.
 
 ``list_events``/``create_event`` have no folder-scoping — they always hit
 the default Calendar folder — so every event created here has no
@@ -12,8 +12,8 @@ import datetime as dt
 
 import pytest
 
-from olx.client.account import whoami
-from olx.client.calendar import (
+from outlook_classic_cli.client.account import whoami
+from outlook_classic_cli.client.calendar import (
     create_event,
     delete_event,
     get_event,
@@ -22,8 +22,8 @@ from olx.client.calendar import (
     respond_event,
     update_event,
 )
-from olx.constants import FREE_BUSY_STATUS_MAP
-from olx.errors import OutlookError
+from outlook_classic_cli.constants import FREE_BUSY_STATUS_MAP
+from outlook_classic_cli.errors import OutlookError
 
 pytestmark = pytest.mark.live
 

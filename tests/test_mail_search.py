@@ -10,7 +10,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_split_single_word():
-    from olx.client.mail import split_search_words
+    from outlook_classic_cli.client.mail import split_search_words
 
     anchor, remaining = split_search_words("Budget")
     assert anchor == "budget"
@@ -18,7 +18,7 @@ def test_split_single_word():
 
 
 def test_split_multi_word_picks_longest_anchor():
-    from olx.client.mail import split_search_words
+    from outlook_classic_cli.client.mail import split_search_words
 
     anchor, remaining = split_search_words("teams not working")
     assert anchor == "working"
@@ -26,7 +26,7 @@ def test_split_multi_word_picks_longest_anchor():
 
 
 def test_split_handles_duplicate_longest():
-    from olx.client.mail import split_search_words
+    from outlook_classic_cli.client.mail import split_search_words
 
     anchor, remaining = split_search_words("alpha alpha beta")
     assert anchor == "alpha"
@@ -35,7 +35,7 @@ def test_split_handles_duplicate_longest():
 
 
 def test_split_whitespace_only_falls_back_to_raw():
-    from olx.client.mail import split_search_words
+    from outlook_classic_cli.client.mail import split_search_words
 
     anchor, remaining = split_search_words("  ")
     assert anchor == "  "
@@ -77,7 +77,7 @@ class FakeMailItem:
 
 
 def test_get_mail_headers_without_keys_returns_available_keys_only():
-    from olx.client.mail import (
+    from outlook_classic_cli.client.mail import (
         TRANSPORT_HEADERS_ANSI_PROPTAG,
         TRANSPORT_HEADERS_UNICODE_PROPTAG,
         get_mail_headers,
@@ -103,7 +103,7 @@ def test_get_mail_headers_without_keys_returns_available_keys_only():
 
 
 def test_get_mail_headers_with_keys_returns_requested_values():
-    from olx.client.mail import (
+    from outlook_classic_cli.client.mail import (
         TRANSPORT_HEADERS_ANSI_PROPTAG,
         TRANSPORT_HEADERS_UNICODE_PROPTAG,
         get_mail_headers,

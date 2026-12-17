@@ -5,32 +5,32 @@ from __future__ import annotations
 import pytest
 from fastapi import HTTPException
 
-from olx.server.auth import require_api_key
+from outlook_classic_cli.server.auth import require_api_key
 
 
 def test_require_api_key_missing_env(monkeypatch):
-    monkeypatch.delenv("OLX_API_KEY", raising=False)
+    monkeypatch.delenv("OL_API_KEY", raising=False)
     with pytest.raises(HTTPException) as exc_info:
         require_api_key(x_api_key="anything")
     assert exc_info.value.status_code == 500
 
 
 def test_require_api_key_missing_header(monkeypatch):
-    monkeypatch.setenv("OLX_API_KEY", "secret")
+    monkeypatch.setenv("OL_API_KEY", "secret")
     with pytest.raises(HTTPException) as exc_info:
         require_api_key(x_api_key=None)
     assert exc_info.value.status_code == 401
 
 
 def test_require_api_key_wrong_value(monkeypatch):
-    monkeypatch.setenv("OLX_API_KEY", "secret")
+    monkeypatch.setenv("OL_API_KEY", "secret")
     with pytest.raises(HTTPException) as exc_info:
         require_api_key(x_api_key="wrong")
     assert exc_info.value.status_code == 401
 
 
 def test_require_api_key_correct_value(monkeypatch):
-    monkeypatch.setenv("OLX_API_KEY", "secret")
+    monkeypatch.setenv("OL_API_KEY", "secret")
     require_api_key(x_api_key="secret")  # does not raise
 
 

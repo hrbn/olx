@@ -1,4 +1,4 @@
-"""Tests for olx.client.tasks — get_task/search_tasks."""
+"""Tests for outlook_classic_cli.client.tasks — get_task/search_tasks."""
 
 import sys
 
@@ -11,7 +11,7 @@ pytestmark = pytest.mark.skipif(
 
 class FakeTaskItem:
     def __init__(self, entry_id, subject, body="", complete=False, klass=None):
-        from olx.constants import OL_CLASS_TASK
+        from outlook_classic_cli.constants import OL_CLASS_TASK
 
         self.EntryID = entry_id
         self.Subject = subject
@@ -48,7 +48,7 @@ class FakeNamespace:
 
 
 def test_get_task_returns_full_detail():
-    from olx.client.tasks import get_task
+    from outlook_classic_cli.client.tasks import get_task
 
     task = FakeTaskItem("t1", "Follow up", body="call back")
     namespace = FakeNamespace(item_by_id={"t1": task})
@@ -61,8 +61,8 @@ def test_get_task_returns_full_detail():
 
 
 def test_get_task_rejects_non_task_item():
-    from olx.client.tasks import get_task
-    from olx.errors import OutlookError
+    from outlook_classic_cli.client.tasks import get_task
+    from outlook_classic_cli.errors import OutlookError
 
     non_task = FakeTaskItem("m1", "Not a task", klass=43)  # OL_CLASS_MAIL
     namespace = FakeNamespace(item_by_id={"m1": non_task})
@@ -72,7 +72,7 @@ def test_get_task_rejects_non_task_item():
 
 
 def test_search_tasks_matches_subject_case_insensitively():
-    from olx.client.tasks import search_tasks
+    from outlook_classic_cli.client.tasks import search_tasks
 
     items = [
         FakeTaskItem("t1", "Quarterly Budget Review"),
@@ -87,7 +87,7 @@ def test_search_tasks_matches_subject_case_insensitively():
 
 
 def test_search_tasks_matches_body():
-    from olx.client.tasks import search_tasks
+    from outlook_classic_cli.client.tasks import search_tasks
 
     items = [FakeTaskItem("t1", "Follow up", body="mentions project zephyr")]
     namespace = FakeNamespace(items=items)
@@ -98,7 +98,7 @@ def test_search_tasks_matches_body():
 
 
 def test_search_tasks_excludes_completed_by_default():
-    from olx.client.tasks import search_tasks
+    from outlook_classic_cli.client.tasks import search_tasks
 
     items = [FakeTaskItem("t1", "Budget review", complete=True)]
     namespace = FakeNamespace(items=items)
@@ -111,7 +111,7 @@ def test_search_tasks_excludes_completed_by_default():
 
 
 def test_search_tasks_respects_limit():
-    from olx.client.tasks import search_tasks
+    from outlook_classic_cli.client.tasks import search_tasks
 
     items = [FakeTaskItem(f"t{i}", "Budget review") for i in range(5)]
     namespace = FakeNamespace(items=items)
@@ -122,7 +122,7 @@ def test_search_tasks_respects_limit():
 
 
 def test_search_tasks_skips_non_task_items():
-    from olx.client.tasks import search_tasks
+    from outlook_classic_cli.client.tasks import search_tasks
 
     items = [
         FakeTaskItem("m1", "Budget review", klass=43),  # OL_CLASS_MAIL
@@ -137,7 +137,7 @@ def test_search_tasks_skips_non_task_items():
 
 
 def test_list_tasks_returns_incomplete_tasks_by_default():
-    from olx.client.tasks import list_tasks
+    from outlook_classic_cli.client.tasks import list_tasks
 
     items = [
         FakeTaskItem("t1", "Task one"),
@@ -153,7 +153,7 @@ def test_list_tasks_returns_incomplete_tasks_by_default():
 
 
 def test_list_tasks_includes_completed_when_requested():
-    from olx.client.tasks import list_tasks
+    from outlook_classic_cli.client.tasks import list_tasks
 
     items = [
         FakeTaskItem("t1", "Task one"),
@@ -167,7 +167,7 @@ def test_list_tasks_includes_completed_when_requested():
 
 
 def test_list_tasks_respects_limit():
-    from olx.client.tasks import list_tasks
+    from outlook_classic_cli.client.tasks import list_tasks
 
     items = [FakeTaskItem(f"t{i}", f"Task {i}") for i in range(5)]
     namespace = FakeNamespace(items=items)
@@ -201,7 +201,7 @@ class FakeOutlookApp:
 
 
 def test_create_task_sets_fields_and_saves():
-    from olx.client.tasks import create_task
+    from outlook_classic_cli.client.tasks import create_task
 
     created = FakeCreatedTask()
     outlook = FakeOutlookApp(created)
@@ -224,7 +224,7 @@ def test_create_task_sets_fields_and_saves():
 
 
 def test_create_task_minimal_fields():
-    from olx.client.tasks import create_task
+    from outlook_classic_cli.client.tasks import create_task
 
     created = FakeCreatedTask()
     outlook = FakeOutlookApp(created)
@@ -237,7 +237,7 @@ def test_create_task_minimal_fields():
 
 
 def test_complete_task_marks_and_saves():
-    from olx.client.tasks import complete_task
+    from outlook_classic_cli.client.tasks import complete_task
 
     class FakeCompletableTask:
         def __init__(self):

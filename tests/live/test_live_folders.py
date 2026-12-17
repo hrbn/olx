@@ -1,4 +1,4 @@
-"""Live coverage for olx.client.folders.
+"""Live coverage for outlook_classic_cli.client.folders.
 
 ``mail_test_folder`` itself is created via ``create_folder`` in the
 session fixture, so its existence already exercises that path once per
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from olx.client.folders import (
+from outlook_classic_cli.client.folders import (
     create_folder,
     delete_folder,
     empty_folder,
@@ -18,8 +18,8 @@ from olx.client.folders import (
     move_folder,
     rename_folder,
 )
-from olx.constants import OL_MAIL_ITEM
-from olx.errors import OutlookError
+from outlook_classic_cli.constants import OL_MAIL_ITEM
+from outlook_classic_cli.errors import OutlookError
 
 pytestmark = pytest.mark.live
 

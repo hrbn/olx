@@ -27,7 +27,7 @@ from typing import Any, Iterator, NamedTuple
 
 import pytest
 
-TEST_MARKER = f"[olx-test-{uuid.uuid4().hex[:8]}]"
+TEST_MARKER = f"[ol-test-{uuid.uuid4().hex[:8]}]"
 
 
 class TestFolder(NamedTuple):
@@ -42,7 +42,7 @@ def test_marker() -> str:
 
 @pytest.fixture(scope="session")
 def outlook_conn() -> Iterator[tuple[Any, Any]]:
-    from olx.connection import OutlookConnection
+    from outlook_classic_cli.connection import OutlookConnection
 
     conn = OutlookConnection()
     outlook, namespace = conn.__enter__()
@@ -54,7 +54,7 @@ def outlook_conn() -> Iterator[tuple[Any, Any]]:
 
 @pytest.fixture(scope="session")
 def mail_test_folder(outlook_conn: tuple[Any, Any]) -> Iterator[TestFolder]:
-    from olx.client.folders import create_folder
+    from outlook_classic_cli.client.folders import create_folder
 
     outlook, namespace = outlook_conn
     name = f"CLI-Test-{uuid.uuid4().hex[:8]}"
@@ -68,7 +68,7 @@ def mail_test_folder(outlook_conn: tuple[Any, Any]) -> Iterator[TestFolder]:
 
 @pytest.fixture(scope="session")
 def contacts_test_folder(outlook_conn: tuple[Any, Any]) -> Iterator[Any]:
-    from olx.constants import OL_FOLDER_CONTACTS
+    from outlook_classic_cli.constants import OL_FOLDER_CONTACTS
 
     outlook, namespace = outlook_conn
     parent = namespace.GetDefaultFolder(OL_FOLDER_CONTACTS)
@@ -93,7 +93,11 @@ def _cleanup_tagged_items(outlook_conn: tuple[Any, Any]) -> Iterator[None]:
     """
     yield
     outlook, namespace = outlook_conn
-    from olx.constants import OL_FOLDER_CALENDAR, OL_FOLDER_DELETED, OL_FOLDER_TASKS
+    from outlook_classic_cli.constants import (
+        OL_FOLDER_CALENDAR,
+        OL_FOLDER_DELETED,
+        OL_FOLDER_TASKS,
+    )
 
     for folder_id in (OL_FOLDER_CALENDAR, OL_FOLDER_TASKS, OL_FOLDER_DELETED):
         folder = namespace.GetDefaultFolder(folder_id)

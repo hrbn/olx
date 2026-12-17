@@ -1,11 +1,11 @@
-# `olx`
+# `ol`
 
 Command-line control of classic Microsoft Outlook (Windows, via COM).
 
 **Usage**:
 
 ```console
-$ olx [OPTIONS] COMMAND [ARGS]...
+$ ol [OPTIONS] COMMAND [ARGS]...
 ```
 
 **Options**:
@@ -28,14 +28,14 @@ $ olx [OPTIONS] COMMAND [ARGS]...
 * `rules`: List and toggle mail rules.
 * `account`: Account / mailbox info.
 
-## `olx serve`
+## `ol serve`
 
-Run the HTTP API server (install the 'server' extra: pip install olx[server]).
+Run the HTTP API server (install the 'server' extra: outlook-classic-cli[server]).
 
 **Usage**:
 
 ```console
-$ olx serve [OPTIONS]
+$ ol serve [OPTIONS]
 ```
 
 **Options**:
@@ -43,17 +43,17 @@ $ olx serve [OPTIONS]
 * `--host TEXT`: Interface to bind.  [default: 127.0.0.1]
 * `--port INTEGER`: Port to listen on.  [default: 8742]
 * `--db TEXT`: Path to the webhook subscriptions SQLite file.
-* `--poll-interval FLOAT`: Seconds between new-mail polls for webhooks (default 15, or $OLX_POLL_INTERVAL).
+* `--poll-interval FLOAT`: Seconds between new-mail polls for webhooks (default 15, or $OL_POLL_INTERVAL).
 * `--help`: Show this message and exit.
 
-## `olx mail`
+## `ol mail`
 
 Read, search and send mail.
 
 **Usage**:
 
 ```console
-$ olx mail [OPTIONS] COMMAND [ARGS]...
+$ ol mail [OPTIONS] COMMAND [ARGS]...
 ```
 
 **Options**:
@@ -76,14 +76,14 @@ $ olx mail [OPTIONS] COMMAND [ARGS]...
 * `attachments`: List or save mail attachments.
 * `drafts`: Edit or send saved drafts.
 
-### `olx mail list`
+### `ol mail list`
 
 List mail in a folder, newest first.
 
 **Usage**:
 
 ```console
-$ olx mail list [OPTIONS]
+$ ol mail list [OPTIONS]
 ```
 
 **Options**:
@@ -97,14 +97,14 @@ $ olx mail list [OPTIONS]
 * `--from-address TEXT`: Substring match on sender email.
 * `--help`: Show this message and exit.
 
-### `olx mail search`
+### `ol mail search`
 
 Search a mail folder by subject, body or sender.
 
 **Usage**:
 
 ```console
-$ olx mail search [OPTIONS] QUERY
+$ ol mail search [OPTIONS] QUERY
 ```
 
 **Arguments**:
@@ -118,14 +118,14 @@ $ olx mail search [OPTIONS] QUERY
 * `--limit INTEGER`: Max items (1-100).  [default: 25]
 * `--help`: Show this message and exit.
 
-### `olx mail get`
+### `ol mail get`
 
 Fetch body, metadata and attachment list for one mail.
 
 **Usage**:
 
 ```console
-$ olx mail get [OPTIONS] ENTRY_ID
+$ ol mail get [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -139,14 +139,14 @@ $ olx mail get [OPTIONS] ENTRY_ID
 * `--max-body-chars INTEGER`: Truncate body beyond N chars (0 = no limit).  [default: 10000]
 * `--help`: Show this message and exit.
 
-### `olx mail headers`
+### `ol mail headers`
 
 List header names, or fetch selected header values.
 
 **Usage**:
 
 ```console
-$ olx mail headers [OPTIONS] ENTRY_ID
+$ ol mail headers [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -158,14 +158,14 @@ $ olx mail headers [OPTIONS] ENTRY_ID
 * `--header TEXT`: Header name to return (repeatable). Omit to list all names.
 * `--help`: Show this message and exit.
 
-### `olx mail thread`
+### `ol mail thread`
 
 Fetch every message in the mail's conversation thread.
 
 **Usage**:
 
 ```console
-$ olx mail thread [OPTIONS] ENTRY_ID
+$ ol mail thread [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -177,14 +177,14 @@ $ olx mail thread [OPTIONS] ENTRY_ID
 * `--folder TEXT`: Folder to search if conversation view is unavailable.
 * `--help`: Show this message and exit.
 
-### `olx mail send`
+### `ol mail send`
 
 Compose and send a new mail (or save to Drafts).
 
 **Usage**:
 
 ```console
-$ olx mail send [OPTIONS]
+$ ol mail send [OPTIONS]
 ```
 
 **Options**:
@@ -200,14 +200,14 @@ $ olx mail send [OPTIONS]
 * `--save-only`: Save to Drafts instead of sending.
 * `--help`: Show this message and exit.
 
-### `olx mail reply`
+### `ol mail reply`
 
 Reply (or reply-all) to an existing mail.
 
 **Usage**:
 
 ```console
-$ olx mail reply [OPTIONS] ENTRY_ID
+$ ol mail reply [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -223,14 +223,14 @@ $ olx mail reply [OPTIONS] ENTRY_ID
 * `--save-only`: Save to Drafts instead of sending.
 * `--help`: Show this message and exit.
 
-### `olx mail forward`
+### `ol mail forward`
 
 Forward an existing mail with an optional note.
 
 **Usage**:
 
 ```console
-$ olx mail forward [OPTIONS] ENTRY_ID
+$ ol mail forward [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -246,14 +246,14 @@ $ olx mail forward [OPTIONS] ENTRY_ID
 * `--save-only`: Save to Drafts instead of sending.
 * `--help`: Show this message and exit.
 
-### `olx mail move`
+### `ol mail move`
 
 Move a mail to another folder.
 
 **Usage**:
 
 ```console
-$ olx mail move [OPTIONS] ENTRY_ID TARGET_FOLDER
+$ ol mail move [OPTIONS] ENTRY_ID TARGET_FOLDER
 ```
 
 **Arguments**:
@@ -265,14 +265,14 @@ $ olx mail move [OPTIONS] ENTRY_ID TARGET_FOLDER
 
 * `--help`: Show this message and exit.
 
-### `olx mail delete`
+### `ol mail delete`
 
 Delete a mail (moved to Deleted Items).
 
 **Usage**:
 
 ```console
-$ olx mail delete [OPTIONS] ENTRY_ID
+$ ol mail delete [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -283,7 +283,7 @@ $ olx mail delete [OPTIONS] ENTRY_ID
 
 * `--help`: Show this message and exit.
 
-### `olx mail mark`
+### `ol mail mark`
 
 Toggle read state and/or follow-up flag.
 
@@ -295,7 +295,7 @@ leaves that attribute untouched.
 **Usage**:
 
 ```console
-$ olx mail mark [OPTIONS] ENTRY_ID
+$ ol mail mark [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -310,14 +310,14 @@ $ olx mail mark [OPTIONS] ENTRY_ID
 * `--unflag`: Clear the follow-up flag.
 * `--help`: Show this message and exit.
 
-### `olx mail attachments`
+### `ol mail attachments`
 
 List or save mail attachments.
 
 **Usage**:
 
 ```console
-$ olx mail attachments [OPTIONS] COMMAND [ARGS]...
+$ ol mail attachments [OPTIONS] COMMAND [ARGS]...
 ```
 
 **Options**:
@@ -329,14 +329,14 @@ $ olx mail attachments [OPTIONS] COMMAND [ARGS]...
 * `list`: List attachments on a mail.
 * `save`: Save mail attachments to a directory.
 
-#### `olx mail attachments list`
+#### `ol mail attachments list`
 
 List attachments on a mail.
 
 **Usage**:
 
 ```console
-$ olx mail attachments list [OPTIONS] ENTRY_ID
+$ ol mail attachments list [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -347,14 +347,14 @@ $ olx mail attachments list [OPTIONS] ENTRY_ID
 
 * `--help`: Show this message and exit.
 
-#### `olx mail attachments save`
+#### `ol mail attachments save`
 
 Save mail attachments to a directory.
 
 **Usage**:
 
 ```console
-$ olx mail attachments save [OPTIONS] ENTRY_ID OUTPUT_DIR
+$ ol mail attachments save [OPTIONS] ENTRY_ID OUTPUT_DIR
 ```
 
 **Arguments**:
@@ -367,14 +367,14 @@ $ olx mail attachments save [OPTIONS] ENTRY_ID OUTPUT_DIR
 * `--index INTEGER`: 1-indexed attachment. Omit to save all.
 * `--help`: Show this message and exit.
 
-### `olx mail drafts`
+### `ol mail drafts`
 
 Edit or send saved drafts.
 
 **Usage**:
 
 ```console
-$ olx mail drafts [OPTIONS] COMMAND [ARGS]...
+$ ol mail drafts [OPTIONS] COMMAND [ARGS]...
 ```
 
 **Options**:
@@ -386,7 +386,7 @@ $ olx mail drafts [OPTIONS] COMMAND [ARGS]...
 * `edit`: Update fields on a saved draft (only the...
 * `send`: Send a saved draft as-is.
 
-#### `olx mail drafts edit`
+#### `ol mail drafts edit`
 
 Update fields on a saved draft (only the flags you pass change).
 
@@ -397,7 +397,7 @@ to keep, or delete and recreate the draft.
 **Usage**:
 
 ```console
-$ olx mail drafts edit [OPTIONS] ENTRY_ID
+$ ol mail drafts edit [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -416,14 +416,14 @@ $ olx mail drafts edit [OPTIONS] ENTRY_ID
 * `--importance [low|normal|high]`: Set importance.
 * `--help`: Show this message and exit.
 
-#### `olx mail drafts send`
+#### `ol mail drafts send`
 
 Send a saved draft as-is.
 
 **Usage**:
 
 ```console
-$ olx mail drafts send [OPTIONS] ENTRY_ID
+$ ol mail drafts send [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -434,14 +434,14 @@ $ olx mail drafts send [OPTIONS] ENTRY_ID
 
 * `--help`: Show this message and exit.
 
-## `olx folders`
+## `ol folders`
 
 List and create mail folders.
 
 **Usage**:
 
 ```console
-$ olx folders [OPTIONS] COMMAND [ARGS]...
+$ ol folders [OPTIONS] COMMAND [ARGS]...
 ```
 
 **Options**:
@@ -457,14 +457,14 @@ $ olx folders [OPTIONS] COMMAND [ARGS]...
 * `delete`: Delete a folder (moved to Deleted Items).
 * `empty`: Delete every item directly in a folder...
 
-### `olx folders list`
+### `ol folders list`
 
 List folders as a tree.
 
 **Usage**:
 
 ```console
-$ olx folders list [OPTIONS]
+$ ol folders list [OPTIONS]
 ```
 
 **Options**:
@@ -473,14 +473,14 @@ $ olx folders list [OPTIONS]
 * `--max-depth INTEGER`: Recursion depth.  [default: 4]
 * `--help`: Show this message and exit.
 
-### `olx folders create`
+### `ol folders create`
 
 Create a new subfolder.
 
 **Usage**:
 
 ```console
-$ olx folders create [OPTIONS] NAME
+$ ol folders create [OPTIONS] NAME
 ```
 
 **Arguments**:
@@ -492,14 +492,14 @@ $ olx folders create [OPTIONS] NAME
 * `--parent TEXT`: Parent folder (default: Inbox).
 * `--help`: Show this message and exit.
 
-### `olx folders rename`
+### `ol folders rename`
 
 Rename a folder. Default folders cannot be renamed.
 
 **Usage**:
 
 ```console
-$ olx folders rename [OPTIONS] FOLDER NEW_NAME
+$ ol folders rename [OPTIONS] FOLDER NEW_NAME
 ```
 
 **Arguments**:
@@ -511,14 +511,14 @@ $ olx folders rename [OPTIONS] FOLDER NEW_NAME
 
 * `--help`: Show this message and exit.
 
-### `olx folders move`
+### `ol folders move`
 
 Move a folder under a new parent. Default folders cannot be moved.
 
 **Usage**:
 
 ```console
-$ olx folders move [OPTIONS] FOLDER TARGET_PARENT
+$ ol folders move [OPTIONS] FOLDER TARGET_PARENT
 ```
 
 **Arguments**:
@@ -530,14 +530,14 @@ $ olx folders move [OPTIONS] FOLDER TARGET_PARENT
 
 * `--help`: Show this message and exit.
 
-### `olx folders delete`
+### `ol folders delete`
 
 Delete a folder (moved to Deleted Items). Default folders cannot be deleted.
 
 **Usage**:
 
 ```console
-$ olx folders delete [OPTIONS] FOLDER
+$ ol folders delete [OPTIONS] FOLDER
 ```
 
 **Arguments**:
@@ -548,14 +548,14 @@ $ olx folders delete [OPTIONS] FOLDER
 
 * `--help`: Show this message and exit.
 
-### `olx folders empty`
+### `ol folders empty`
 
 Delete every item directly in a folder (subfolders are untouched).
 
 **Usage**:
 
 ```console
-$ olx folders empty [OPTIONS] FOLDER
+$ ol folders empty [OPTIONS] FOLDER
 ```
 
 **Arguments**:
@@ -566,14 +566,14 @@ $ olx folders empty [OPTIONS] FOLDER
 
 * `--help`: Show this message and exit.
 
-## `olx calendar`
+## `ol calendar`
 
 Manage calendar events / meetings.
 
 **Usage**:
 
 ```console
-$ olx calendar [OPTIONS] COMMAND [ARGS]...
+$ ol calendar [OPTIONS] COMMAND [ARGS]...
 ```
 
 **Options**:
@@ -590,14 +590,14 @@ $ olx calendar [OPTIONS] COMMAND [ARGS]...
 * `respond`: Accept / tentative / decline a meeting.
 * `freebusy`: Look up free/busy blocks for an address.
 
-### `olx calendar list`
+### `ol calendar list`
 
 List events in a date range.
 
 **Usage**:
 
 ```console
-$ olx calendar list [OPTIONS]
+$ ol calendar list [OPTIONS]
 ```
 
 **Options**:
@@ -608,14 +608,14 @@ $ olx calendar list [OPTIONS]
 * `--no-recurrences`: Don't expand recurring series.
 * `--help`: Show this message and exit.
 
-### `olx calendar get`
+### `ol calendar get`
 
 Get full detail for one event.
 
 **Usage**:
 
 ```console
-$ olx calendar get [OPTIONS] ENTRY_ID
+$ ol calendar get [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -626,14 +626,14 @@ $ olx calendar get [OPTIONS] ENTRY_ID
 
 * `--help`: Show this message and exit.
 
-### `olx calendar create`
+### `ol calendar create`
 
 Create an appointment or meeting.
 
 **Usage**:
 
 ```console
-$ olx calendar create [OPTIONS]
+$ ol calendar create [OPTIONS]
 ```
 
 **Options**:
@@ -652,14 +652,14 @@ $ olx calendar create [OPTIONS]
 * `--recur-end-date TEXT`: ISO-8601 date to end the series.
 * `--help`: Show this message and exit.
 
-### `olx calendar update`
+### `ol calendar update`
 
 Update fields on an existing event.
 
 **Usage**:
 
 ```console
-$ olx calendar update [OPTIONS] ENTRY_ID
+$ ol calendar update [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -675,14 +675,14 @@ $ olx calendar update [OPTIONS] ENTRY_ID
 * `--body TEXT`
 * `--help`: Show this message and exit.
 
-### `olx calendar delete`
+### `ol calendar delete`
 
 Delete an event.
 
 **Usage**:
 
 ```console
-$ olx calendar delete [OPTIONS] ENTRY_ID
+$ ol calendar delete [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -693,14 +693,14 @@ $ olx calendar delete [OPTIONS] ENTRY_ID
 
 * `--help`: Show this message and exit.
 
-### `olx calendar respond`
+### `ol calendar respond`
 
 Accept / tentative / decline a meeting.
 
 **Usage**:
 
 ```console
-$ olx calendar respond [OPTIONS] ENTRY_ID RESPONSE:{accept|tentative|decline}
+$ ol calendar respond [OPTIONS] ENTRY_ID RESPONSE:{accept|tentative|decline}
 ```
 
 **Arguments**:
@@ -713,14 +713,14 @@ $ olx calendar respond [OPTIONS] ENTRY_ID RESPONSE:{accept|tentative|decline}
 * `--no-send`: Don't send a response to the organizer.
 * `--help`: Show this message and exit.
 
-### `olx calendar freebusy`
+### `ol calendar freebusy`
 
 Look up free/busy blocks for an address.
 
 **Usage**:
 
 ```console
-$ olx calendar freebusy [OPTIONS] EMAIL
+$ ol calendar freebusy [OPTIONS] EMAIL
 ```
 
 **Arguments**:
@@ -734,14 +734,14 @@ $ olx calendar freebusy [OPTIONS] EMAIL
 * `--interval-minutes INTEGER`: Block size in minutes.  [default: 30]
 * `--help`: Show this message and exit.
 
-## `olx contacts`
+## `ol contacts`
 
 List, search and resolve contacts.
 
 **Usage**:
 
 ```console
-$ olx contacts [OPTIONS] COMMAND [ARGS]...
+$ ol contacts [OPTIONS] COMMAND [ARGS]...
 ```
 
 **Options**:
@@ -755,14 +755,14 @@ $ olx contacts [OPTIONS] COMMAND [ARGS]...
 * `get`: Get full detail for one contact.
 * `resolve`: Resolve a name to an SMTP address.
 
-### `olx contacts list`
+### `ol contacts list`
 
 List contacts across all contact folders.
 
 **Usage**:
 
 ```console
-$ olx contacts list [OPTIONS]
+$ ol contacts list [OPTIONS]
 ```
 
 **Options**:
@@ -771,14 +771,14 @@ $ olx contacts list [OPTIONS]
 * `--offset INTEGER`: Pagination offset.  [default: 0]
 * `--help`: Show this message and exit.
 
-### `olx contacts search`
+### `ol contacts search`
 
 Search contacts (and the org directory).
 
 **Usage**:
 
 ```console
-$ olx contacts search [OPTIONS] QUERY
+$ ol contacts search [OPTIONS] QUERY
 ```
 
 **Arguments**:
@@ -791,14 +791,14 @@ $ olx contacts search [OPTIONS] QUERY
 * `--no-directory`: Skip the Global Address List.
 * `--help`: Show this message and exit.
 
-### `olx contacts get`
+### `ol contacts get`
 
 Get full detail for one contact.
 
 **Usage**:
 
 ```console
-$ olx contacts get [OPTIONS] ENTRY_ID
+$ ol contacts get [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -809,14 +809,14 @@ $ olx contacts get [OPTIONS] ENTRY_ID
 
 * `--help`: Show this message and exit.
 
-### `olx contacts resolve`
+### `ol contacts resolve`
 
 Resolve a name to an SMTP address.
 
 **Usage**:
 
 ```console
-$ olx contacts resolve [OPTIONS] NAME
+$ ol contacts resolve [OPTIONS] NAME
 ```
 
 **Arguments**:
@@ -827,14 +827,14 @@ $ olx contacts resolve [OPTIONS] NAME
 
 * `--help`: Show this message and exit.
 
-## `olx tasks`
+## `ol tasks`
 
 Manage tasks / to-dos.
 
 **Usage**:
 
 ```console
-$ olx tasks [OPTIONS] COMMAND [ARGS]...
+$ ol tasks [OPTIONS] COMMAND [ARGS]...
 ```
 
 **Options**:
@@ -849,14 +849,14 @@ $ olx tasks [OPTIONS] COMMAND [ARGS]...
 * `get`: Get full detail for one task.
 * `search`: Search tasks by subject or body.
 
-### `olx tasks list`
+### `ol tasks list`
 
 List tasks, soonest due first.
 
 **Usage**:
 
 ```console
-$ olx tasks list [OPTIONS]
+$ ol tasks list [OPTIONS]
 ```
 
 **Options**:
@@ -865,14 +865,14 @@ $ olx tasks list [OPTIONS]
 * `--include-completed`: Include completed tasks.
 * `--help`: Show this message and exit.
 
-### `olx tasks create`
+### `ol tasks create`
 
 Create a task.
 
 **Usage**:
 
 ```console
-$ olx tasks create [OPTIONS]
+$ ol tasks create [OPTIONS]
 ```
 
 **Options**:
@@ -884,14 +884,14 @@ $ olx tasks create [OPTIONS]
 * `--reminder TEXT`: ISO-8601 reminder time.
 * `--help`: Show this message and exit.
 
-### `olx tasks complete`
+### `ol tasks complete`
 
 Mark a task complete.
 
 **Usage**:
 
 ```console
-$ olx tasks complete [OPTIONS] ENTRY_ID
+$ ol tasks complete [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -902,14 +902,14 @@ $ olx tasks complete [OPTIONS] ENTRY_ID
 
 * `--help`: Show this message and exit.
 
-### `olx tasks get`
+### `ol tasks get`
 
 Get full detail for one task.
 
 **Usage**:
 
 ```console
-$ olx tasks get [OPTIONS] ENTRY_ID
+$ ol tasks get [OPTIONS] ENTRY_ID
 ```
 
 **Arguments**:
@@ -920,14 +920,14 @@ $ olx tasks get [OPTIONS] ENTRY_ID
 
 * `--help`: Show this message and exit.
 
-### `olx tasks search`
+### `ol tasks search`
 
 Search tasks by subject or body.
 
 **Usage**:
 
 ```console
-$ olx tasks search [OPTIONS] QUERY
+$ ol tasks search [OPTIONS] QUERY
 ```
 
 **Arguments**:
@@ -940,14 +940,14 @@ $ olx tasks search [OPTIONS] QUERY
 * `--include-completed`: Include completed tasks.
 * `--help`: Show this message and exit.
 
-## `olx categories`
+## `ol categories`
 
 List categories, set them on items.
 
 **Usage**:
 
 ```console
-$ olx categories [OPTIONS] COMMAND [ARGS]...
+$ ol categories [OPTIONS] COMMAND [ARGS]...
 ```
 
 **Options**:
@@ -959,28 +959,28 @@ $ olx categories [OPTIONS] COMMAND [ARGS]...
 * `list`: List all color categories.
 * `set`: Set categories on an item.
 
-### `olx categories list`
+### `ol categories list`
 
 List all color categories.
 
 **Usage**:
 
 ```console
-$ olx categories list [OPTIONS]
+$ ol categories list [OPTIONS]
 ```
 
 **Options**:
 
 * `--help`: Show this message and exit.
 
-### `olx categories set`
+### `ol categories set`
 
 Set categories on an item.
 
 **Usage**:
 
 ```console
-$ olx categories set [OPTIONS] ENTRY_ID CATEGORY_NAMES
+$ ol categories set [OPTIONS] ENTRY_ID CATEGORY_NAMES
 ```
 
 **Arguments**:
@@ -992,14 +992,14 @@ $ olx categories set [OPTIONS] ENTRY_ID CATEGORY_NAMES
 
 * `--help`: Show this message and exit.
 
-## `olx rules`
+## `ol rules`
 
 List and toggle mail rules.
 
 **Usage**:
 
 ```console
-$ olx rules [OPTIONS] COMMAND [ARGS]...
+$ ol rules [OPTIONS] COMMAND [ARGS]...
 ```
 
 **Options**:
@@ -1011,28 +1011,28 @@ $ olx rules [OPTIONS] COMMAND [ARGS]...
 * `list`: List mail rules and their on/off state.
 * `toggle`: Enable or disable a mail rule by name.
 
-### `olx rules list`
+### `ol rules list`
 
 List mail rules and their on/off state.
 
 **Usage**:
 
 ```console
-$ olx rules list [OPTIONS]
+$ ol rules list [OPTIONS]
 ```
 
 **Options**:
 
 * `--help`: Show this message and exit.
 
-### `olx rules toggle`
+### `ol rules toggle`
 
 Enable or disable a mail rule by name.
 
 **Usage**:
 
 ```console
-$ olx rules toggle [OPTIONS] RULE_NAME
+$ ol rules toggle [OPTIONS] RULE_NAME
 ```
 
 **Arguments**:
@@ -1044,14 +1044,14 @@ $ olx rules toggle [OPTIONS] RULE_NAME
 * `--disable`: Disable the rule (default: enable).
 * `--help`: Show this message and exit.
 
-## `olx account`
+## `ol account`
 
 Account / mailbox info.
 
 **Usage**:
 
 ```console
-$ olx account [OPTIONS] COMMAND [ARGS]...
+$ ol account [OPTIONS] COMMAND [ARGS]...
 ```
 
 **Options**:
@@ -1065,28 +1065,28 @@ $ olx account [OPTIONS] COMMAND [ARGS]...
 * `mailboxes`: List every mail store visible in this...
 * `open-mailbox`: Open a shared/delegated mailbox (requires...
 
-### `olx account whoami`
+### `ol account whoami`
 
 Show the bound mailbox, accounts and local time.
 
 **Usage**:
 
 ```console
-$ olx account whoami [OPTIONS]
+$ ol account whoami [OPTIONS]
 ```
 
 **Options**:
 
 * `--help`: Show this message and exit.
 
-### `olx account ooo`
+### `ol account ooo`
 
 Read, or set, the Out-of-Office (auto-reply) state.
 
 **Usage**:
 
 ```console
-$ olx account ooo [OPTIONS]
+$ ol account ooo [OPTIONS]
 ```
 
 **Options**:
@@ -1095,28 +1095,28 @@ $ olx account ooo [OPTIONS]
 * `--off`: Turn Out-of-Office off.
 * `--help`: Show this message and exit.
 
-### `olx account mailboxes`
+### `ol account mailboxes`
 
 List every mail store visible in this session (default + shared).
 
 **Usage**:
 
 ```console
-$ olx account mailboxes [OPTIONS]
+$ ol account mailboxes [OPTIONS]
 ```
 
 **Options**:
 
 * `--help`: Show this message and exit.
 
-### `olx account open-mailbox`
+### `ol account open-mailbox`
 
 Open a shared/delegated mailbox (requires prior delegate access).
 
 **Usage**:
 
 ```console
-$ olx account open-mailbox [OPTIONS] EMAIL
+$ ol account open-mailbox [OPTIONS] EMAIL
 ```
 
 **Arguments**:

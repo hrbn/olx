@@ -15,8 +15,8 @@ import json
 
 import httpx2 as httpx
 
-from olx.server.webhooks import dispatcher
-from olx.server.webhooks.store import WebhookStore
+from outlook_classic_cli.server.webhooks import dispatcher
+from outlook_classic_cli.server.webhooks.store import WebhookStore
 
 
 def _patch_transport(monkeypatch, handler):
@@ -44,7 +44,7 @@ def test_delivers_with_valid_signature(tmp_path, monkeypatch):
 
     def handler(request: httpx.Request) -> httpx.Response:
         received["body"] = request.content
-        received["signature"] = request.headers.get("X-Olx-Signature")
+        received["signature"] = request.headers.get("X-Ol-Signature")
         return httpx.Response(200)
 
     _patch_transport(monkeypatch, handler)

@@ -1,4 +1,4 @@
-"""Tests for olx.client.categories — list_categories/set_category."""
+"""Tests for outlook_classic_cli.client.categories — list_categories/set_category."""
 
 import sys
 
@@ -30,7 +30,7 @@ class FakeNamespace:
 
 
 def test_list_categories_returns_name_and_color():
-    from olx.client.categories import list_categories
+    from outlook_classic_cli.client.categories import list_categories
 
     namespace = FakeNamespace([FakeCategory("Work", 1), FakeCategory("Home", 7)])
 
@@ -46,7 +46,7 @@ def test_list_categories_returns_name_and_color():
 
 
 def test_list_categories_empty():
-    from olx.client.categories import list_categories
+    from outlook_classic_cli.client.categories import list_categories
 
     namespace = FakeNamespace([])
 
@@ -75,7 +75,7 @@ class FakeCategorizeNamespace:
 
 
 def test_set_category_updates_and_saves_item():
-    from olx.client.categories import set_category
+    from outlook_classic_cli.client.categories import set_category
 
     item = FakeItem("e1", "Report", categories="")
     namespace = FakeCategorizeNamespace({"e1": item})
@@ -93,7 +93,7 @@ def test_set_category_updates_and_saves_item():
 
 
 def test_set_category_defaults_empty_categories_to_empty_string():
-    from olx.client.categories import set_category
+    from outlook_classic_cli.client.categories import set_category
 
     item = FakeItem("e1", "Report", categories=None)
     namespace = FakeCategorizeNamespace({"e1": item})

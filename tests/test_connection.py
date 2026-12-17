@@ -1,4 +1,4 @@
-"""Tests for olx.connection — OutlookConnection / _find_outlook_exe / _launch_outlook."""
+"""Tests for outlook_classic_cli.connection — OutlookConnection / _find_outlook_exe / _launch_outlook."""
 
 import sys
 
@@ -29,7 +29,7 @@ class FakeOutlookApp:
 def test_find_outlook_exe_returns_path_from_first_hive(monkeypatch):
     import winreg
 
-    from olx.connection import _find_outlook_exe
+    from outlook_classic_cli.connection import _find_outlook_exe
 
     class FakeKey:
         def __enter__(self):
@@ -54,7 +54,7 @@ def test_find_outlook_exe_returns_path_from_first_hive(monkeypatch):
 def test_find_outlook_exe_falls_back_to_second_hive(monkeypatch):
     import winreg
 
-    from olx.connection import _find_outlook_exe
+    from outlook_classic_cli.connection import _find_outlook_exe
 
     class FakeKey:
         def __enter__(self):
@@ -80,7 +80,7 @@ def test_find_outlook_exe_falls_back_to_second_hive(monkeypatch):
 def test_find_outlook_exe_returns_none_when_not_found_anywhere(monkeypatch):
     import winreg
 
-    from olx.connection import _find_outlook_exe
+    from outlook_classic_cli.connection import _find_outlook_exe
 
     def fake_open_key(hive, subkey):
         raise OSError("not found")
@@ -91,7 +91,7 @@ def test_find_outlook_exe_returns_none_when_not_found_anywhere(monkeypatch):
 
 
 def test_launch_outlook_returns_false_when_exe_not_located(monkeypatch):
-    import olx.connection as conn
+    import outlook_classic_cli.connection as conn
 
     monkeypatch.setattr(conn, "_find_outlook_exe", lambda: None)
 
@@ -101,7 +101,7 @@ def test_launch_outlook_returns_false_when_exe_not_located(monkeypatch):
 def test_launch_outlook_spawns_process_and_returns_true(monkeypatch):
     import subprocess
 
-    import olx.connection as conn
+    import outlook_classic_cli.connection as conn
 
     monkeypatch.setattr(conn, "_find_outlook_exe", lambda: r"C:\OUTLOOK.EXE")
 
@@ -120,7 +120,7 @@ def test_launch_outlook_spawns_process_and_returns_true(monkeypatch):
 def test_launch_outlook_returns_false_on_popen_oserror(monkeypatch):
     import subprocess
 
-    import olx.connection as conn
+    import outlook_classic_cli.connection as conn
 
     monkeypatch.setattr(conn, "_find_outlook_exe", lambda: r"C:\OUTLOOK.EXE")
 
@@ -157,7 +157,7 @@ def fake_pythoncom(monkeypatch):
 def test_outlook_connection_attaches_and_detaches(monkeypatch, fake_pythoncom):
     from win32com.client import dynamic
 
-    from olx.connection import OutlookConnection
+    from outlook_classic_cli.connection import OutlookConnection
 
     namespace = FakeNamespace(name="Alice Example")
     app = FakeOutlookApp(namespace)
@@ -175,7 +175,7 @@ def test_outlook_connection_attaches_and_detaches(monkeypatch, fake_pythoncom):
 def test_outlook_connection_retries_then_succeeds(monkeypatch, fake_pythoncom):
     from win32com.client import dynamic
 
-    import olx.connection as conn_mod
+    import outlook_classic_cli.connection as conn_mod
 
     namespace = FakeNamespace()
     app = FakeOutlookApp(namespace)
@@ -206,8 +206,8 @@ def test_outlook_connection_retries_then_succeeds(monkeypatch, fake_pythoncom):
 def test_outlook_connection_raises_after_timeout(monkeypatch, fake_pythoncom):
     from win32com.client import dynamic
 
-    import olx.connection as conn_mod
-    from olx.connection import OutlookConnectionError
+    import outlook_classic_cli.connection as conn_mod
+    from outlook_classic_cli.connection import OutlookConnectionError
 
     def always_fails(_prog_id):
         raise RuntimeError("Outlook is not responding")

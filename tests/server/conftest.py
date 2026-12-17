@@ -59,13 +59,13 @@ class FakeWorker:
 
 @pytest.fixture
 def api_key(monkeypatch):
-    monkeypatch.setenv("OLX_API_KEY", "test-key-123")
+    monkeypatch.setenv("OL_API_KEY", "test-key-123")
     return "test-key-123"
 
 
 @pytest.fixture
 def app_and_worker(tmp_path, monkeypatch, api_key):
-    from olx.server.app import create_app
+    from outlook_classic_cli.server.app import create_app
 
     app = create_app(db_path=str(tmp_path / "webhooks.db"))
     fake_worker = FakeWorker()
@@ -102,7 +102,7 @@ def recorded(monkeypatch):
         return record_call
 
     for mod_name in CLIENT_MODULES:
-        mod = importlib.import_module(f"olx.client.{mod_name}")
+        mod = importlib.import_module(f"outlook_classic_cli.client.{mod_name}")
         for attr in dir(mod):
             obj = getattr(mod, attr)
             if callable(obj) and not attr.startswith("_") and getattr(obj, "__module__", None) == mod.__name__:

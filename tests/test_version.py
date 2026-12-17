@@ -1,7 +1,7 @@
 """The repository URL must match the packaging metadata.
 
 The version itself is resolved straight from the installed distribution's
-metadata at the point of use (see ``olx.cli._print_version``), so there's
+metadata at the point of use (see ``outlook_classic_cli.cli._print_version``), so there's
 nothing to drift-check there. ``REPOSITORY_URL`` is still a hand-kept
 literal, so assert it against the ``Project-URL`` metadata instead.
 """
@@ -12,9 +12,9 @@ import importlib.metadata as importlib_metadata
 
 import pytest
 
-from olx import REPOSITORY_URL
+from outlook_classic_cli import REPOSITORY_URL
 
-DISTRIBUTION_NAME = "olx"
+DISTRIBUTION_NAME = "outlook-classic-cli"
 
 
 @pytest.fixture(scope="module")
